@@ -150,14 +150,14 @@ function AboPagCom () : React.JSX.Element {
 						<p className={ cssModObj.intStoPar }>{ /* What: Intro Story Paragraph Element. Why: The story begins with why The Bernie Bears exists. How: This tells how it started. */ }
 							The Bernie Bears started with a simple idea: share the joy that Lilah and Norah
 							bring every single day. These two Bernese Mountain Dog sisters have a gift for making
-							people smile, whether they're dressed up in adorable outfits, romping through the snow,
+							people smile, whether they’re dressed up in adorable outfits, romping through the snow,
 							or just being their big, lovable selves.
 						</p>
 
 						<p className={ cssModObj.intStoPar }>{ /* What: Intro Story Paragraph Element. Why: The story ends with the community it grew into. How: This tells how it grew and welcomes the reader. */ }
 							What began as a fun way to share family moments quickly grew into a community of
 							fellow dog lovers, Bernie fans, and anyone who just needs a little more fluff in
-							their day. We're so glad you're here!
+							their day. We’re so glad you’re here!
 						</p>
 
 
@@ -246,7 +246,7 @@ function AboPagCom () : React.JSX.Element {
 								<p className={ cssModObj.sisTexPar }>{ /* What: Sister Text Paragraph Element. Why: The card describes Lilah's personality. How: This shows a short paragraph. */ }
 									Lilah is the first-born bear and she owns the title with grace and flair.
 									She loves being the center of attention and has mastered the art of the
-									perfect pose, whether it's for a silly video or a heartfelt moment. Lilah
+									perfect pose, whether it’s for a silly video or a heartfelt moment. Lilah
 									is the one who sets the tone, and her little sister Norah always follows her lead.
 								</p>
 
@@ -306,7 +306,7 @@ function AboPagCom () : React.JSX.Element {
 
 								<p className={ cssModObj.sisTexPar }>{ /* What: Sister Text Paragraph Element. Why: The card describes Norah's personality. How: This shows a short paragraph. */ }
 									Norah may be the younger sibling, but she has just as much personality packed
-									into her fluffy frame. She's playful, goofy, and loves to steal the spotlight
+									into her fluffy frame. She’s playful, goofy, and loves to steal the spotlight
 									just when you least expect it. Norah brings the chaos, the comedy, and all of
 									the heart to every Bernie Bears moment.
 								</p>

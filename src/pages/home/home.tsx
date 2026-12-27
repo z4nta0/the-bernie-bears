@@ -64,7 +64,7 @@ const FEA_CAR_ARR = [ // What: Feature Card Array. Why: The home page sums up li
 
 
 	{ desStr : 'From costume adventures to comedic hijinks, Lilah and Norah never fail to entertain.',              emoStr : '🎭', titStr : 'Fun & Silly Videos' }, // What: Silly Videos Card. Why: The girls' videos are a big part of what they share. How: This card leads the row.
-	{ desStr : "Giving bear hugs is what Lilah & Norah do best, and they've got plenty to go around for everyone.", emoStr : '🐻', titStr : 'Bear Hugs'          }, // What: Bear Hugs Card. Why: Bear hugs are the girls' signature. How: This card follows the videos.
+	{ desStr : 'Giving bear hugs is what Lilah & Norah do best, and they’ve got plenty to go around for everyone.', emoStr : '🐻', titStr : 'Bear Hugs'          }, // What: Bear Hugs Card. Why: Bear hugs are the girls' signature. How: This card follows the videos.
 	{ desStr : 'These girls take their wardrobe seriously. Bear ears? Bunny ears? Yes to all of it.',               emoStr : '👗', titStr : 'Fabulous Outfits'   }, // What: Fabulous Outfits Card. Why: The girls are known for their costumes. How: This card follows the bear hugs.
 	{ desStr : 'Snow days, garden romps, and everything in between: life is better outside.',                       emoStr : '🌿', titStr : 'Outdoor Adventures' }  // What: Outdoor Adventures Card. Why: Much of their content happens outside. How: This card closes the row.
 
@@ -221,7 +221,7 @@ function HomPagCom () : React.JSX.Element {
 
 					<h2 className={ cssModObj.secTitHea }>Life with the Bernie Bears</h2>{ /* What: Section Title Heading Element. Why: The cards need a heading. How: This names the section. */ }
 
-					<p className={ cssModObj.secSubPar }>Every day is an adventure when you've got fluffy ears and a flair for drama</p>{ /* What: Section Subtitle Paragraph Element. Why: A short line sets up the cards. How: This shows it under the heading. */ }
+					<p className={ cssModObj.secSubPar }>Every day is an adventure when you’ve got fluffy ears and a flair for drama</p>{ /* What: Section Subtitle Paragraph Element. Why: A short line sets up the cards. How: This shows it under the heading. */ }
 
 
 					<div className={ cssModObj.feaGriDiv }>{ /* What: Features Grid Div Element. Why: The cards sit in a grid of four columns, two at about 890px wide and below, and one at about 430px and below. How: This lays them out. */ }

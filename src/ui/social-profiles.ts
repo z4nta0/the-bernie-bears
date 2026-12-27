@@ -72,7 +72,7 @@ const SOC_PRO_ARR = [ // What: Social Profile Array. Why: The Social Links page 
 
 		bacStr : '#fdeef3',
 		colStr : '#E1306C',
-		desStr : "Beautiful photos, reels, and behind-the-scenes moments from Lilah & Norah's daily life.",
+		desStr : 'Beautiful photos, reels, and behind-the-scenes moments from Lilah & Norah’s daily life.',
 		hanStr : '@theberniebears',
 		plaStr : 'Instagram',
 		urlStr : 'https://www.instagram.com/theberniebears',

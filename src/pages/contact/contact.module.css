@@ -360,6 +360,9 @@
 
 }
 
+
+/* #region butBasAnc */
+
 .butBasAnc { /* What: Button Base Anchor. Why: The panel's actions read as bold pills, the same as the home page's. How: This sets a pill with bold text and a transparent border its variants can color, its own stacking layer for the shadow layers below, and eased changes on hover, press, and focus. */
 
 
@@ -489,6 +492,24 @@
 
 
 }
+
+.visHidSpa { /* What: Visually Hidden Span. Why: Screen reader users should hear that the contact form opens in a new tab. How: This shrinks the note to a clipped 1px box out of the layout while it stays readable to screen readers. */
+
+
+	border      : 0;
+	clip-path   : inset( 50% );
+	height      : 1px;
+	margin      : -1px;
+	overflow    : hidden;
+	padding     : 0;
+	position    : absolute;
+	white-space : nowrap;
+	width       : 1px;
+
+
+}
+
+/* #endregion butBasAnc */
 
 /* #endregion panActDiv */
 

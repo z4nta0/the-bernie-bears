@@ -21,15 +21,15 @@ import type { Page } from '@playwright/test'; // What: Page. Why: The helpers th
  * @summary
  * The accessibility checks axe-core can't make, run on every page state in
  * whichever engine the project runs. Names: every link and button in the
- * accessibility tree has a name, and no name carries a decorative glyph such
- * as an arrow or an emoji. Keyboard: a Tab walk from the top of the page
- * reaches its end without getting trapped, never moves backwards through the
- * document, and lands only on stops that are on screen, not covered by
- * anything else, and visibly changed by focus. Reflow: at 320px wide, WCAG's
- * narrowest reflow width, nothing scrolls sideways. Motion: with reduced
- * motion requested, no animation or transition is still held once the state
- * has opened. A names or keyboard failure lists every problem found, by
- * element.
+ * accessibility tree has a name, no name carries a decorative glyph such as an
+ * arrow or an emoji, and a link that opens a new tab says so. Keyboard: a Tab
+ * walk from the top of the page reaches its end without getting trapped, never
+ * moves backwards through the document, and lands only on stops that are on
+ * screen, not covered by anything else, and visibly changed by focus. Reflow:
+ * at 320px wide, WCAG's narrowest reflow width, nothing scrolls sideways.
+ * Motion: with reduced motion requested, no animation or transition is still
+ * held once the state has opened. A names or keyboard failure lists every
+ * problem found, by element.
  *
  * Sections:
  *  - Constants
@@ -46,6 +46,7 @@ import type { Page } from '@playwright/test'; // What: Page. Why: The helpers th
 
 const GLY_DEC_REG = /[←↑→↓·•]|\p{Extended_Pictographic}/u; // What: Glyph Decorative Regular Expression. Why: A decorative glyph inside a name is read aloud as noise, such as a right arrow. How: This matches the arrows and dots a decorative glyph would add to a name, plus any emoji or pictograph, such as the site's paw prints.
 const REF_WID_NUM = 320;                                   // What: Reflow Width Number. Why: WCAG's reflow criterion asks for no sideways scrolling at 320 CSS pixels, the width of 1,280px at 400% zoom. How: This is the viewport width the reflow check opens each state at.
+const TAB_HIN_REG = /in a new tab\)/;                     // What: Tab Hint Regular Expression. Why: A link that opens a new tab has to say so in its announced name. How: This matches the note's closing words, such as "(opens in a new tab)".
 const TAB_MAX_NUM = 80;                                    // What: Tab Maximum Number. Why: A keyboard trap would otherwise keep the walk going forever. How: This caps the walk at far more Tab presses than the site has stops.
 
 // #endregion Constants
@@ -61,9 +62,10 @@ const TAB_MAX_NUM = 80;                                    // What: Tab Maximum 
  *
  * @summary
  * Reads the page's accessibility tree, the same tree a screen reader reads,
- * and returns a problem for every link or button with no name, and for every
- * one whose name contains a decorative glyph that should have been hidden, or
- * a single problem when it finds no link or button at all. Elements hidden
+ * and returns a problem for every link or button with no name, for every one
+ * whose name contains a decorative glyph that should have been hidden, for
+ * every shown link that opens a new tab without saying so in its name, or a
+ * single problem when it finds no link or button at all. Elements hidden
  * from assistive technology don't appear in the tree, so the decorative
  * elements hidden from it are never counted.
  *
@@ -106,6 +108,26 @@ async function namProFun ( curPagObj : Page ) : Promise< string[] > {
 
 
 	if ( !conLinArr.length ) proLisArr.push( 'no link or button found' ); // What: Empty Tree Guard. Why: A check that finds no controls would pass without judging any name. How: This records a problem when the tree holds no link or button lines.
+
+
+
+	const tabLinArr = await curPagObj.locator( 'a[target="_blank"]' ).all(); // What: Tab Link Array. Why: A link that opens a new tab has to say so in its name. How: This lists every link with a blank target.
+
+
+	for ( const tabLinObj of tabLinArr ) { // What: Tab Link Loop. Why: Each new tab link is judged on its own. How: This reads each shown link's announced name and records one that doesn't mention the new tab.
+
+
+		if ( !await tabLinObj.isVisible() ) continue; // What: Hidden Link Guard. Why: A link out of sight, such as one in the closed phone menu, isn't announced. How: This skips it.
+
+
+
+		const tabSnaStr = ( await tabLinObj.ariaSnapshot() ).split( '\n' )[ 0 ]; // What: Tab Snapshot String. Why: The link's own tree line holds its role and announced name. How: This reads the link's tree and keeps its first line.
+
+
+		if ( tabSnaStr.startsWith( '- link' ) && !TAB_HIN_REG.test( tabSnaStr ) ) proLisArr.push( `${ tabSnaStr } opens a new tab without saying so` ); // What: Tab Hint Check. Why: A screen reader user should know before a new tab opens. How: This records a link whose tree line names it without the note.
+
+
+	}
 
 
 
@@ -335,6 +357,48 @@ function stoInfFun () : StoInfTyp | null {
 
 
 
+// #region tabStoFun
+
+/**
+ * tabStoFun = Tab Stops Function
+ *
+ * @summary
+ * Runs inside the page once the Tab walk ends and lists every element a Tab
+ * press should reach: links with an address, buttons, and form fields, plus
+ * anything else given a tabindex of 0 or more, leaving out what's disabled,
+ * inert, or not drawn. Each one is described the way {@link stoInfFun}
+ * describes a stop, with its position among every element in the page.
+ * Passed to Playwright's evaluate, so it can't read anything from this file.
+ *
+ * @author z4nta0 <https://github.com/z4nta0>
+ *
+ * @param void - This function takes no parameters.
+ *
+ * @returns The description and position of every element Tab should reach.
+ *
+ * @example
+ * ```ts
+ * page.evaluate(tabStoFun) // => [ { desStr, ordNum }, ... ]
+ * ```
+ *
+*/
+
+function tabStoFun () : Pick< StoInfTyp, 'desStr' | 'ordNum' >[] {
+
+
+	const allEleArr = [ ...document.querySelectorAll( '*' ) ]; // What: All Element Array. Why: A stop's position is its place among every element, as the walk reads it. How: This lists every element in document order.
+
+
+
+	return [ ...document.querySelectorAll< HTMLElement >( 'a[href], button, input, select, textarea, [tabindex]' ) ].filter( ( tabCurEle ) => tabCurEle.tabIndex >= 0 && !tabCurEle.matches( ':disabled' ) && !tabCurEle.closest( '[inert]' ) && tabCurEle.checkVisibility( { visibilityProperty : true } ) ).map( ( tabCurEle ) => ( { desStr : `${ tabCurEle.tagName.toLowerCase() } "${ ( tabCurEle.getAttribute( 'aria-label' ) || tabCurEle.id || tabCurEle.textContent || '' ).trim().slice( 0, 40 ) }"`, ordNum : allEleArr.indexOf( tabCurEle ) } ) ); // What: Tab Stops Return. Why: The walk compares the stops it reached with every one it should have. How: This keeps the focusable elements that are enabled, outside any inert layer, and drawn, and describes each by its tag and its label, ID, or text, with its position.
+
+
+}
+
+// #endregion tabStoFun
+
+
+
 // #region keyProFun
 
 /**
@@ -350,11 +414,13 @@ function stoInfFun () : StoInfTyp | null {
  * Firefox leaves its last stop; focus held on any earlier stop counts as a
  * keyboard trap, and so does a walk that hasn't ended within TAB_MAX_NUM
  * presses, while a walk whose first press reaches no stop is reported as
- * reaching none. A plain Tab skips links in WebKit, so the walk presses
- * Alt+Tab there. It expects reduced motion already requested, so the page
- * jumps to each stop instead of gliding and focus styles appear at once, and
- * each press waits for scrolling to settle, so every stop is measured where
- * and how it ends up.
+ * reaching none. Since a trap that wraps back to the first stop ends the walk
+ * the way a full trip does, every element from the first stop on that
+ * {@link tabStoFun} says Tab should reach but the walk never did is a problem
+ * too. A plain Tab skips links in WebKit, so the walk presses Alt+Tab there.
+ * It expects reduced motion already requested, so the page jumps to each stop
+ * instead of gliding and focus styles appear at once, and each press waits for
+ * scrolling to settle, so every stop is measured where and how it ends up.
  *
  * @author z4nta0 <https://github.com/z4nta0>
  *
@@ -375,11 +441,12 @@ async function keyProFun ( curPagObj : Page, engNamStr : string ) : Promise< str
 
 
 	const posTabNum = await curPagObj.locator( '[tabindex]' ).evaluateAll( ( tabEleArr ) => tabEleArr.filter( ( tabCurEle ) => Number( tabCurEle.getAttribute( 'tabindex' ) ) > 0 ).length ); // What: Positive Tab-Index Number. Why: A positive tabindex pulls an element ahead of the document order. How: This counts every element carrying one.
+	const reaOrdSet = new Set< number >();                        // What: Reached Order Set. Why: A trap leaves some stops unreached, which the walk can only tell by remembering where it has been. How: This holds the position of every stop the walk reaches.
 	const tabKeyStr = engNamStr === 'webkit' ? 'Alt+Tab' : 'Tab'; // What: Tab Key String. Why: WebKit skips links on a plain Tab. How: This picks Alt+Tab there and Tab everywhere else.
 
 	const proLisArr : string[] = posTabNum ? [ `${ posTabNum } element(s) use a positive tabindex` ] : []; // What: Problem List Array. Why: Every problem should be reported, not just the first. How: This starts with the positive tabindex count, when there is one, and collects the rest during the walk.
 
-	let firStoStr = ''; // What: First Stop String. Why: Focus coming back to the first stop means the walk went all the way around. How: This holds the first stop's description.
+	let firOrdNum = -1; // What: First Order Number. Why: Focus coming back to the first stop means the walk went all the way around, and the stops before it were never part of the walk. How: This holds the first stop's position among every element, -1 until a stop is reached.
 	let preOrdNum = -1; // What: Previous Order Number. Why: Each stop must come later in the document than the last. How: This holds the previous stop's position among every element.
 
 
@@ -392,10 +459,14 @@ async function keyProFun ( curPagObj : Page, engNamStr : string ) : Promise< str
 
 
 		const stoInfObj = await curPagObj.evaluate( stoInfFun );                                                                  // What: Stop Information Object. Why: The stop is described and measured inside the page. How: This runs stoInfFun there.
-		const walEndBoo = !stoInfObj || stoInfObj.desStr === firStoStr || ( stoInfObj.ordNum === preOrdNum && stoInfObj.lasBoo ); // What: Walk Ended Boolean. Why: Focus leaving the page, coming back around, or staying put on the page's last stop means every stop was visited. How: This checks each in turn, the later two only once a stop exists, so the chain stays inline. // What: Firefox Walk End Note. Why: Firefox moves focus out to its own interface after the last stop but still reports that stop as focused. How: Focus staying on the same stop after a press is read as the walk leaving the page.
+		const walEndBoo = !stoInfObj || stoInfObj.ordNum === firOrdNum || ( stoInfObj.ordNum === preOrdNum && stoInfObj.lasBoo ); // What: Walk Ended Boolean. Why: Focus leaving the page, coming back around, or staying put on the page's last stop means every stop was visited. How: This checks each in turn, the later two only once a stop exists, so the chain stays inline. // What: Firefox Walk End Note. Why: Firefox moves focus out to its own interface after the last stop but still reports that stop as focused. How: Focus staying on the same stop after a press is read as the walk leaving the page.
 
 
-		if ( walEndBoo ) return firStoStr ? proLisArr : [ ...proLisArr, 'Tab never reached a stop' ]; // What: Walk End Guard. Why: A walk that reaches its end has gathered the problems found at the stops it visited, and one that ends before any stop has checked nothing. How: This returns them, ending the walk, with a problem added when no first stop was recorded.
+		if ( walEndBoo && firOrdNum < 0 ) return [ ...proLisArr, 'the Tab walk reached no stop' ]; // What: Empty Walk Guard. Why: A walk that ends before its first stop has checked nothing. How: This returns the problems with one more, ending the walk.
+
+
+
+		if ( walEndBoo ) return [ ...proLisArr, ...( await curPagObj.evaluate( tabStoFun ) ).filter( ( tabStoObj ) => tabStoObj.ordNum >= firOrdNum && !reaOrdSet.has( tabStoObj.ordNum ) ).map( ( tabStoObj ) => `${ tabStoObj.desStr } is never reached by Tab` ) ]; // What: Walk End Guard. Why: A walk that ends has found every problem the stop checks look for, but a trap that wraps around or holds focus on one stop ends it too, leaving later stops unreached. How: This returns the problems, ending the walk, with one more for every element from the first stop on that Tab should reach but never did.
 
 
 
@@ -403,7 +474,9 @@ async function keyProFun ( curPagObj : Page, engNamStr : string ) : Promise< str
 
 
 
-		if ( !firStoStr ) firStoStr = stoInfObj.desStr; // What: First Stop Record. Why: The walk ends if focus comes back to it. How: This remembers the first stop's description.
+		if ( firOrdNum < 0 ) firOrdNum = stoInfObj.ordNum; // What: First Stop Record. Why: The walk ends if focus comes back to it. How: This remembers the first stop's position.
+
+		reaOrdSet.add( stoInfObj.ordNum ); // What: Reached Stop Record. Why: The stops reached are compared with every one Tab should reach once the walk ends. How: This adds this stop's position.
 
 
 

@@ -216,7 +216,7 @@
 	font-size       : var( --fon-siz-p04 );                /* Font Size Base Plus 4 ~= 33.876px */
 	height          : calc( var( --ver-rhy-p05 ) * 1rem ); /* Vertical Rhythm Base Plus 5 ~= 59.447px */
 	justify-content : center;
-	pointer-events  : none;                                /* What: Pass-Through Pointer. Why: WebKit doesn't mark a link pressed when the press lands on a block or an SVG shape inside it, so pressing much of a card showed no press feedback. How: This lets every press fall through the card's columns, and the icon inside, to the link itself. */
+	pointer-events  : none;                                /* What: Pass-Through Pointer. Why: The card is one link, so a press anywhere on it should land on the link. How: This lets every press fall through this part of the card to the link itself. */
 	width           : calc( var( --ver-rhy-p05 ) * 1rem ); /* Vertical Rhythm Base Plus 5 ~= 59.447px */
 
 
@@ -244,7 +244,7 @@
 
 
 	flex           : 1;
-	pointer-events : none; /* What: Pass-Through Pointer. Why: WebKit doesn't mark a link pressed when the press lands on a block or an SVG shape inside it, so pressing much of a card showed no press feedback. How: This lets every press fall through the card's columns, and the icon inside, to the link itself. */
+	pointer-events : none; /* What: Pass-Through Pointer. Why: The card is one link, so a press anywhere on it should land on the link. How: This lets every press fall through this part of the card to the link itself. */
 
 
 }
@@ -293,7 +293,7 @@
 	flex-shrink    : 0;
 	font-size      : var( --fon-siz-p03 );                                /* Font Size Base Plus 3 ~= 25.572px */
 	font-weight    : 700;
-	pointer-events : none;                                                /* What: Pass-Through Pointer. Why: WebKit doesn't mark a link pressed when the press lands on a block or an SVG shape inside it, so pressing much of a card showed no press feedback. How: This lets every press fall through the card's columns, and the icon inside, to the link itself. */
+	pointer-events : none;                                                /* What: Pass-Through Pointer. Why: The card is one link, so a press anywhere on it should land on the link. How: This lets every press fall through this part of the card to the link itself. */
 	transition     : transform var( --dur-tra-p01 ) var( --mot-sta-eas ); /* Duration Transition Base Plus 1 ~= 209.1ms, Motion Standard Easing = ease */
 
 
@@ -315,6 +315,22 @@
 
 
 	}
+
+
+}
+
+.visHidSpa { /* What: Visually Hidden Span. Why: Screen reader users should hear that a card opens a new tab. How: This shrinks the note to a clipped 1px box out of the layout while it stays readable to screen readers. */
+
+
+	border      : 0;
+	clip-path   : inset( 50% );
+	height      : 1px;
+	margin      : -1px;
+	overflow    : hidden;
+	padding     : 0;
+	position    : absolute;
+	white-space : nowrap;
+	width       : 1px;
 
 
 }

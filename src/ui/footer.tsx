@@ -132,7 +132,7 @@ function SitFooCom () : React.JSX.Element {
 						href='https://theberniebears.com/'
 						rel='noopener'
 						target='_blank'
-					>Official Site</a>{ /* What: Footer Link Anchor Element. Why: This site exists to promote the brand's main site, which every page should point to. How: This opens theberniebears.com in a new tab, without giving it access to this one, while still letting its analytics see the visit came from this site. */ }
+					>Official Site<span className={ cssModObj.visHidSpa }> (opens in a new tab)</span></a>{ /* What: Footer Link Anchor Element. Why: This site exists to promote the brand's main site, which every page should point to. How: This opens theberniebears.com in a new tab, without giving it access to this one, while still letting its analytics see the visit came from this site, and says so to screen readers through a visually hidden note. */ }
 
 
 				</nav>

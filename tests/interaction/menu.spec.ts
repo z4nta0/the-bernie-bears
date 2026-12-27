@@ -3,8 +3,9 @@
 
 // #region Imports
 
-import { expect } from '@playwright/test'; // What: Expect. Why: Each check passes only when the menu behaves as it should. How: This asserts on what each check reads.
-import { test   } from '@playwright/test'; // What: Test. Why: Each way of using the menu is its own test. How: This declares them.
+import { expect    } from '@playwright/test';     // What: Expect. Why: Each check passes only when the menu behaves as it should. How: This asserts on what each check reads.
+import { opePagFun } from '../support/states.ts'; // What: Open Page Function. Why: About renders once its own code has loaded. How: This loads a path and waits for its page.
+import { test      } from '@playwright/test';     // What: Test. Why: Each way of using the menu is its own test. How: This declares them.
 
 
 import type { Locator } from '@playwright/test'; // What: Locator. Why: The click kinds pass Playwright's own click options. How: This types the options each row holds.
@@ -45,10 +46,10 @@ const CLI_KIN_ARR : Array< [ string, Parameters< Locator[ 'click' ] >[ 0 ] ] > =
 const MEN_LIN_ARR = [ // What: Menu Link Array. Why: Every kind of link in the open menu has to close it. How: Each entry is a link's accessible name: a page link, the brand, a profile icon, and the main site link.
 
 
-	'About',                  // What: Page Link Name. Why: The menu's page links route inside the site. How: This names the "About" link.
-	'The Bernie Bears',       // What: Brand Link Name. Why: The brand sits above the open menu. How: This names the brand link.
-	'Instagram',              // What: Profile Link Name. Why: The profile icons open another site in a new tab. How: This names the "Instagram" icon.
-	'Visit the Official Site' // What: Official Site Link Name. Why: The main site link opens another site in a new tab. How: This names the link to theberniebears.com.
+	'About',                                       // What: Page Link Name. Why: The menu's page links route inside the site. How: This names the "About" link.
+	'The Bernie Bears',                            // What: Brand Link Name. Why: The brand sits above the open menu. How: This names the brand link.
+	'Instagram (opens in a new tab)',              // What: Profile Link Name. Why: The profile icons open another site in a new tab. How: This names the "Instagram" icon, its hidden note included.
+	'Visit the Official Site (opens in a new tab)' // What: Official Site Link Name. Why: The main site link opens another site in a new tab. How: This names the link to theberniebears.com, its hidden note included.
 
 
 ];
@@ -88,7 +89,7 @@ async function menOpeFun ( curPagObj : Page ) : Promise< void > {
 
 	await curPagObj.setViewportSize( { height : 844, width : 390 } ); // What: Phone Viewport Call. Why: The menu exists only at a phone's width. How: This sizes the page before it loads.
 
-	await curPagObj.goto( '/about' ); // What: About Page Navigation. Why: About is long enough for the scrim to cover real content. How: This loads it.
+	await opePagFun( curPagObj, '/about' ); // What: About Page Navigation. Why: About is long enough for the scrim to cover real content. How: This loads it.
 
 	await curPagObj.getByRole( 'button', { name : 'Toggle menu' } ).click(); // What: Menu Toggle Click. Why: Every check starts with the menu open. How: This opens it.
 
