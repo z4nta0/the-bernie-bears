@@ -24,12 +24,13 @@ import { writeFileSync } from 'node:fs';          // What: Write File Sync. Why:
  * and the sisters, which fill square frames with object-fit cover) is cropped
  * to that square here, so no hidden pixels ship. Each is then scaled down to
  * three times the largest size the site shows it at, never up, so it stays
- * sharp on the densest phone screens, and encoded at 0.85 quality, the lowest
- * that showed no difference from the original at 3x zoom. Last, it writes a
- * photo-sizes.ts into each page's folder, the width and height of every photo
- * it wrote there, which the page's img elements read so nothing shifts while
- * photos load. Run it with npm run photos whenever a photo is added or
- * replaced, or a display size changes.
+ * sharp on the densest phone screens, and encoded at the lowest quality that
+ * showed no difference from the original at the size it's drawn. The portrait
+ * also ships as smaller copies, which the page offers the browser by width.
+ * Last, it writes a photo-sizes.ts into each page's folder, the width and
+ * height of every photo it wrote there, which the page's img elements read so
+ * nothing shifts while photos load. Run it with npm run photos whenever a
+ * photo is added or replaced, or a display size changes.
  *
  * Sections:
  *  - Constants
@@ -48,7 +49,7 @@ const PHO_DIR_STR = fileURLToPath( new URL( './', import.meta.url ) );          
 
 
 
-type PhoRecTyp = { pagStr : string, souStr : string, squBoo : boolean, widNum : number }; // What: Photo Record Type. Why: Each photo is rebuilt from the same four facts. How: This names its page folder, its original's file name, whether it's cropped to a centered square, and its largest width in pixels.
+type PhoRecTyp = { pagStr : string, quaNum : number, souStr : string, squBoo : boolean, sufStr : string, widNum : number }; // What: Photo Record Type. Why: Each photo is rebuilt from the same facts. How: This names its page folder, its WebP quality, its original's file name, whether it's cropped to a centered square, the ending its file name takes, and its largest width in pixels.
 
 // #region PHO_REC_ARR
 
@@ -56,21 +57,30 @@ type PhoRecTyp = { pagStr : string, souStr : string, squBoo : boolean, widNum : 
  * PHO_REC_ARR = Photo Record Array
  *
  * @summary
- * Every photo the site shows. Every row shares the PhoRecTyp shape, so its
- * fields carry no comments of their own:
+ * Every photo the site shows, one row per copy. Every row shares the
+ * PhoRecTyp shape, so its fields carry no comments of their own:
  *
  * - `pagStr` (String): Page String, the folder under src/pages the photo and
  *   its sizes file are written into.
  *
+ * - `quaNum` (Number): Quality Number, the WebP quality, judged at 3x zoom on
+ *   the portrait's fur and the cartoon's outlines: 0.85 for About's photos,
+ *   and less for the portrait's copies, which keeps each one within the size
+ *   PageSpeed allows a WebP, about a sixth of a byte per pixel plus 4 KB.
+ *
  * - `souStr` (String): Source String, the original's file name in this
- *   folder; the WebP takes the same name.
+ *   folder; the WebP takes the same name, plus the row's ending.
  *
  * - `squBoo` (Boolean): Square Boolean, true when the page shows only the
  *   photo's centered square, so the rest is cropped away.
  *
- * - `widNum` (Number): Width Number, three times the widest the site shows
- *   the photo: the hero portrait reaches about 345px, the cartoon
- *   about 303px, and each sister's circle about 130px.
+ * - `sufStr` (String): Suffix String, the ending a smaller copy's file name
+ *   takes, or an empty string for a photo's full copy.
+ *
+ * - `widNum` (Number): Width Number, for a full copy three times the widest
+ *   the site shows the photo: the hero portrait reaches about 345px, the
+ *   cartoon about 303px, and each sister's circle about 130px. A smaller copy
+ *   is a little wider than the screens it's for need.
  *
  * @author z4nta0 <https://github.com/z4nta0>
  *
@@ -79,19 +89,17 @@ type PhoRecTyp = { pagStr : string, souStr : string, squBoo : boolean, widNum : 
 const PHO_REC_ARR : PhoRecTyp[] = [ // What: Photo Record Array. Why: The script rebuilds every photo from one list. How: Each row names one photo and how it's shown.
 
 
-	{ pagStr : 'about', souStr : 'group-photo.jpg',   squBoo : false, widNum : 909  }, // What: About Group Photo Row. Why: The About intro shows the cartoon of both girls. How: This rebuilds it whole, not cropped.
-	{ pagStr : 'about', souStr : 'lilah.jpg',         squBoo : true,  widNum : 390  }, // What: Lilah Photo Row. Why: Lilah's card shows her photo in a round frame. How: This rebuilds it cropped to a centered square.
-	{ pagStr : 'about', souStr : 'norah.jpg',         squBoo : true,  widNum : 390  }, // What: Norah Photo Row. Why: Norah's card shows her photo in a round frame. How: This rebuilds it cropped to a centered square.
-	{ pagStr : 'home',  souStr : 'portrait-both.jpg', squBoo : true,  widNum : 1035 }  // What: Home Portrait Photo Row. Why: The hero shows both girls in a square frame. How: This rebuilds it cropped to a centered square.
+	{ pagStr : 'about', quaNum : 0.85, souStr : 'group-photo.jpg',   squBoo : false, sufStr : '',        widNum : 909  }, // What: About Group Photo Row. Why: The About intro shows the cartoon of both girls. How: This rebuilds it whole, not cropped.
+	{ pagStr : 'about', quaNum : 0.85, souStr : 'lilah.jpg',         squBoo : true,  sufStr : '',        widNum : 390  }, // What: Lilah Photo Row. Why: Lilah's card shows her photo in a round frame. How: This rebuilds it cropped to a centered square.
+	{ pagStr : 'about', quaNum : 0.85, souStr : 'norah.jpg',         squBoo : true,  sufStr : '',        widNum : 390  }, // What: Norah Photo Row. Why: Norah's card shows her photo in a round frame. How: This rebuilds it cropped to a centered square.
+	{ pagStr : 'home',  quaNum : 0.8,  souStr : 'portrait-both.jpg', squBoo : true,  sufStr : '',        widNum : 1035 }, // What: Home Portrait Photo Row. Why: The hero shows both girls in a square frame, and the densest wide screens need the most pixels. How: This rebuilds it cropped to a centered square.
+	{ pagStr : 'home',  quaNum : 0.65, souStr : 'portrait-both.jpg', squBoo : true,  sufStr : '-medium', widNum : 720  }, // What: Home Portrait Medium Row. Why: The densest phones draw the portrait about 710 pixels wide, and a wide screen of double density about 690. How: This is a little wider than both.
+	{ pagStr : 'home',  quaNum : 0.6,  souStr : 'portrait-both.jpg', squBoo : true,  sufStr : '-small',  widNum : 424  }  // What: Home Portrait Small Row. Why: PageSpeed's test phone draws the portrait about 414 pixels wide, and a plain wide screen at most about 345. How: This is a little wider than both.
 
 
 ];
 
 // #endregion PHO_REC_ARR
-
-
-
-const QUA_VAL_NUM = 0.85; // What: Quality Value Number. Why: This is the lowest WebP quality that showed no difference from the originals at 3x zoom, on the portrait's fur and the cartoon's outlines alike. How: Every photo is encoded at it.
 
 // #endregion Constants
 
@@ -113,7 +121,7 @@ let aftBytNum = 0; // What: After Bytes Number. Why: The run reports how much sm
 for ( const phoRecObj of PHO_REC_ARR ) { // What: Photo Record Loop. Why: Each original is rebuilt the same way. How: This crops, scales, encodes, and writes one photo per pass.
 
 
-	const filNamStr = phoRecObj.souStr.slice( 0, -4 );                                                                            // What: File Name String. Why: The WebP and its sizes row take the original's name without its extension. How: This cuts the extension off.
+	const filNamStr = `${ phoRecObj.souStr.slice( 0, -4 ) }${ phoRecObj.sufStr }`;                                                // What: File Name String. Why: The WebP and its sizes row take the original's name without its extension, plus a smaller copy's ending. How: This cuts the extension off and adds the ending.
 	const souUrlStr = `data:image/jpeg;base64,${ readFileSync( `${ PHO_DIR_STR }${ phoRecObj.souStr }` ).toString( 'base64' ) }`; // What: Source URL String. Why: A canvas drawn from a file URL can't be read back, while one drawn from data can. How: This reads the original as a data URL.
 
 
@@ -163,7 +171,7 @@ for ( const phoRecObj of PHO_REC_ARR ) { // What: Photo Record Loop. Why: Each o
 		};
 
 
-	}, [ souUrlStr, phoRecObj.squBoo, phoRecObj.widNum, QUA_VAL_NUM ] as const ); // What: Encode Arguments. Why: The page can't read this script's variables. How: This passes the original, its crop, its width, and the quality in. // What: Type Assertion Note. Why: Playwright types a plain array argument as a list of mixed values. How: as const keeps it a fixed tuple, so each value keeps its own type inside the page.
+	}, [ souUrlStr, phoRecObj.squBoo, phoRecObj.widNum, phoRecObj.quaNum ] as const ); // What: Encode Arguments. Why: The page can't read this script's variables. How: This passes the original, its crop, its width, and the quality in. // What: Type Assertion Note. Why: Playwright types a plain array argument as a list of mixed values. How: as const keeps it a fixed tuple, so each value keeps its own type inside the page.
 
 
 	const outBufObj = Buffer.from( encResObj.b64Str, 'base64' ); // What: Output Buffer Object. Why: The file is written as bytes. How: This decodes the base64 data.

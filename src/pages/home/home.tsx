@@ -3,12 +3,16 @@
 
 // #region Imports
 
-import cssModObj from './home.module.css';    // What: CSS Module Object. Why: The home page is styled in its own module, whose class names Vite hashes. How: Each class an element carries is read from this object.
-import porWebUrl from './portrait-both.webp'; // What: Portrait WebP URL. Why: The hero shows Lilah and Norah together, and Vite fingerprints and checks an imported image. How: This imports the photo's built URL for the hero's img.
+import cssModObj from './home.module.css';           // What: CSS Module Object. Why: The home page is styled in its own module, whose class names Vite hashes. How: Each class an element carries is read from this object.
+import polWebUrl from './portrait-both.webp';        // What: Portrait-Large WebP URL. Why: The densest screens need the portrait's full copy, and Vite fingerprints and checks an imported image. How: This is the largest of the copies the hero's img offers.
+import pomWebUrl from './portrait-both-medium.webp'; // What: Portrait-Medium WebP URL. Why: The densest phones and double-density wide screens need more than the small copy. How: This is the middle of the copies the hero's img offers.
+import posWebUrl from './portrait-both-small.webp';  // What: Portrait-Small WebP URL. Why: Most phones and plain wide screens need only a small copy. How: This is the smallest of the copies the hero's img offers.
 
 
-import { Link        } from 'react-router';     // What: Link. Why: The hero and banner buttons move to other pages without a full page load. How: This renders each button as a router link.
-import { PHO_SIZ_OBJ } from './photo-sizes.ts'; // What: Photo Sizes Object. Why: The portrait's img carries its intrinsic size, so the page doesn't shift while it loads. How: This looks up the portrait's width and height.
+import { Link        } from 'react-router';          // What: Link. Why: The hero and banner buttons move to other pages without a full page load. How: This renders each button as a router link.
+import { PHO_SIZ_OBJ } from './photo-sizes.ts';      // What: Photo Sizes Object. Why: The portrait's img carries its intrinsic size, so the page doesn't shift while it loads. How: This looks up the portrait's width and height.
+import { POR_SIZ_STR } from './portrait-sources.ts'; // What: Portrait Sizes String. Why: The browser picks the portrait's copy by how wide it's drawn. How: This is the hero img's sizes.
+import { porSetFun   } from './portrait-sources.ts'; // What: Portrait Set Function. Why: The portrait offers its copies by width. How: This writes the hero img's srcset.
 
 // #endregion Imports
 
@@ -123,7 +127,7 @@ function HomPagCom () : React.JSX.Element {
 
 
 
-			<div className={ cssModObj.pagEntDiv }>{ /* What: Page Enter Div Element. Why: The home page fades up into place like every other page. How: This holds the page's sections. */ }
+			<div className={ cssModObj.pagEntDiv }>{ /* What: Page Enter Div Element. Why: The home page slides up into place as it opens. How: This holds the page's sections. */ }
 
 
 				<section className={ cssModObj.homHerSec }>{ /* What: Home Hero Section Element. Why: The home page opens by introducing the girls. How: This sets the words and the portrait side by side, stacking the portrait above the words at 880px wide and below. */ }
@@ -179,12 +183,15 @@ function HomPagCom () : React.JSX.Element {
 							<img
 								className={ cssModObj.porPhoIma }
 
+								fetchPriority='high' // What: Portrait Fetch Priority. Why: The portrait is the page's largest first paint, and the build's preload asks for it at high priority. How: This asks for the same, so the browser reuses the preload.
 								height={ PHO_SIZ_OBJ[ 'portrait-both' ].heiNum }
-								src={ porWebUrl }
+								sizes={ POR_SIZ_STR }
+								src={ polWebUrl }
+								srcSet={ porSetFun( posWebUrl, pomWebUrl, polWebUrl ) }
 								width={ PHO_SIZ_OBJ[ 'portrait-both' ].widNum }
 
 								alt='Lilah and Norah, the Bernie Bears'
-							/>{ /* What: Portrait Photo Image Element. Why: The hero shows the girls together. How: This loads their portrait at its own width and height, so the frame doesn't shift when it arrives. */ }
+							/>{ /* What: Portrait Photo Image Element. Why: The hero shows the girls together. How: This offers the portrait's three copies by width, for the browser to pick the smallest that's sharp on its screen, and gives its own width and height, so the frame doesn't shift when it arrives. */ }
 
 
 						</div>

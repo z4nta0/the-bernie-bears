@@ -9,7 +9,7 @@
  * component: the design tokens the modules read (such as the plastic-ratio
  * core design numbers and the scales built from them), the base element styles
  * (such as the focus ring every link and button grows on keyboard focus), and
- * the pageEnterFadeIn keyframe every page's entrance plays through global().
+ * the pageEnterFadeIn keyframe every page but Home plays through global().
  * Component styles live in their CSS modules.
  *
  * Sections:
@@ -580,7 +580,7 @@ main:focus { /* What: Focused Main. Why: The skip link moves focus to the main e
 
 /* #region Shared Keyframes */
 
-@keyframes pageEnterFadeIn { /* What: Page Enter Fade In. Why: Every page arrives gently. How: This fades a page in from a spacing step below its place, played by each page module's `pagEntDiv` class through global(). */
+@keyframes pageEnterFadeIn { /* What: Page Enter Fade In. Why: Pages arrive gently. How: This fades a page in from a spacing step below its place, played by a page module's `pagEntDiv` class through global(). */
 
 
 	from {
