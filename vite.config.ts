@@ -6,11 +6,14 @@
 import reaPluFun from '@vitejs/plugin-react'; // What: React Plugin Function. Why: Vite needs the React plugin to compile JSX. How: This is called first in the plugins array.
 
 
-import { defineConfig  } from 'vite';                                 // What: Define Config. Why: Vite's config helper passes the config through with its types. How: This wraps VIT_CON_OBJ.
-import { join          } from 'node:path';                            // What: Join. Why: The raw pages are written beside the built index.html. How: This joins the build folder with each file's name.
-import { POR_SIZ_STR   } from './src/pages/home/portrait-sources.ts'; // What: Portrait Sizes String. Why: The home page's preload has to pick the copy its image does. How: The preload gives it as its sizes.
-import { porSetFun     } from './src/pages/home/portrait-sources.ts'; // What: Portrait Set Function. Why: The home page's preload has to offer the copies its image does. How: This writes the preload's source set.
-import { writeFileSync } from 'node:fs';                              // What: Write File Sync. Why: Each raw page is a file of the build. How: This writes it.
+import { PHO_SIZ_OBJ as ABO_SIZ_OBJ } from './src/pages/about/photo-sizes.ts';     // What: About Sizes Object. Why: About's preload offers each copy by its true width. How: This holds the sizes of About's photos, renamed here since every page's sizes file exports the same name.
+import { CAR_SIZ_STR                } from './src/pages/about/photo-sources.ts';   // What: Cartoon Sizes String. Why: About's preload has to pick the copy its image does. How: The preload gives it as its sizes.
+import { defineConfig               } from 'vite';                                 // What: Define Config. Why: Vite's config helper passes the config through with its types. How: This wraps VIT_CON_OBJ.
+import { PHO_SIZ_OBJ as HOM_SIZ_OBJ } from './src/pages/home/photo-sizes.ts';      // What: Home Sizes Object. Why: Home's preload offers each copy by its true width. How: This holds the sizes of Home's photos, renamed here since every page's sizes file exports the same name.
+import { join                       } from 'node:path';                            // What: Join. Why: The raw pages are written beside the built index.html. How: This joins the build folder with each file's name.
+import { POR_SIZ_STR                } from './src/pages/home/portrait-sources.ts'; // What: Portrait Sizes String. Why: Home's preload has to pick the copy its image does. How: The preload gives it as its sizes.
+import { souSetFun                  } from './src/utils/source-set.ts';            // What: Source Set Function. Why: A preload has to offer the copies its page's image does. How: This writes each preload's source set.
+import { writeFileSync              } from 'node:fs';                              // What: Write File Sync. Why: Each raw page is a file of the build. How: This writes it.
 
 
 import type { Plugin } from 'vite'; // What: Plugin. Why: Each build step below is a Vite plugin. How: This types what each one returns, which types its hooks.
@@ -28,14 +31,14 @@ import type { Rollup } from 'vite'; // What: Rollup. Why: The raw pages load the
  * names as camelCase keys, ships every imported asset as its own file rather
  * than a data URL, which the Content-Security-Policy would block, with a
  * source map beside each script, and, for production builds only, compacts
- * index.html, which Vite processes but never minifies, so the page's comments,
- * indentation, and JSON-LD whitespace stay out of what visitors download. The
- * built pages preload the main font. The home page also preloads its portrait,
- * and every other page gets a raw page of its own, which loads that page's
- * code early instead. It keeps the dev server's file watcher off folders that
- * hold no app code. Every other setting stays at Vite's default, including
- * copying the files in public/ (such as Netlify's _headers) into the build
- * untouched.
+ * index.html, which Vite processes but never minifies, so the page's
+ * comments, indentation, and JSON-LD whitespace stay out of what visitors
+ * download. The built pages preload the main font, and a page whose largest
+ * first paint is a photo preloads that too. Every page but Home gets a raw
+ * page of its own, which loads that page's code early. It keeps the dev
+ * server's file watcher off folders that hold no app code. Every other
+ * setting stays at Vite's default, including copying the files in public/
+ * (such as Netlify's _headers) into the build untouched.
  *
  * Sections:
  *  - Constants
@@ -50,9 +53,20 @@ import type { Rollup } from 'vite'; // What: Rollup. Why: The raw pages load the
 
 // #region Constants
 
-const POR_PRE_REG = /<link\b(?=[^>]*\brel=['"]preload['"])(?=[^>]*\bas=['"]image['"])[^>]*>\n?/; // What: Portrait Preload Regular Expression. Why: Only the home page shows the portrait. How: This matches the preload porPreFun adds and the line break after it.
+const POR_PRE_REG = /<link\b(?=[^>]*\brel=['"]preload['"])(?=[^>]*\bas=['"]image['"])[^>]*>\n?/; // What: Portrait Preload Regular Expression. Why: Only the home page shows the portrait, so the other pages swap its preload for their own or for nothing. How: This matches the preload porPreFun adds and the line break after it.
 
 const PRE_FON_ARR : string[] = [ 'nunito-latin-normal' ]; // What: Preload Font Array. Why: Nunito sets nearly every word a page first shows, and a font named only in the stylesheet arrives after that text has been drawn, so its lines wrap again and move (measured 2026-12-27 with Lighthouse on a throttled phone, whose layout shift fell from 0.053 to 0.002). Dancing Script is left out, since preloading it as well drew the page about 240ms later and moved nothing less. How: The font preload plugin preloads each built font file whose name opens with one listed here.
+
+type PrePhoTyp = { namStr : string, sizObj : Record< string, { heiNum : number, widNum : number } >, sizStr : string }; // What: Preload Photo Type. Why: Every preloaded photo is described the same way. How: This names the photo's file name, the sizes of its page's photos, and its image's sizes.
+
+const PRE_PHO_OBJ : Record< string, PrePhoTyp > = { // What: Preload Photo Object. Why: React adds a page's images only once its script has run, so the photo that is a page's largest first paint is otherwise found late. How: Each key is a page's folder in src/pages, and each row the photo that page preloads.
+
+
+	about : { namStr : 'group-photo',   sizObj : ABO_SIZ_OBJ, sizStr : CAR_SIZ_STR }, // What: About Row. Why: The cartoon opens About's story, above it on a phone. How: This preloads it from About's raw page.
+	home  : { namStr : 'portrait-both', sizObj : HOM_SIZ_OBJ, sizStr : POR_SIZ_STR }  // What: Home Row. Why: The portrait opens the hero. How: This preloads it from the built index.html.
+
+
+};
 
 const RAW_PAG_ARR : [ string, string ][] = [ [ '404', 'not-found' ], [ 'about', 'about' ], [ 'contact', 'contact' ], [ 'links', 'links' ] ]; // What: Raw Page Array. Why: Each page that loads its code as a file of its own has a raw page that asks for that file early. How: Each row pairs the raw page's name with the page's folder in src/pages, whose main file shares its name.
 
@@ -268,6 +282,71 @@ const modTagFun = ( bunOutObj : Rollup.OutputBundle, modEndArr : string[] ) : st
 
 
 
+// #region phoTagFun
+
+/**
+ * phoTagFun = Photo Tag Function
+ *
+ * @summary
+ * Builds the tag that has a page fetch its largest first photo while the
+ * app's script is still loading, at high priority and offering the same
+ * copies and sizes as the page's image. A page with no row in PRE_PHO_OBJ
+ * gets no tag. The build stops if a copy is missing, so a renamed photo can't
+ * quietly drop the preload.
+ *
+ * @author z4nta0 <https://github.com/z4nta0>
+ *
+ * @param bunOutObj - Bundle Output Object: The bundle the build made.
+ * @param pagFolStr - Page Folder String: The page's folder in src/pages.
+ *
+ * @returns The preload tag and a line break, or an empty string.
+ *
+ * @example
+ * ```ts
+ * phoTagFun(bunOutObj, 'about') // => "<link rel='preload' ...>\n"
+ * ```
+ *
+*/
+
+const phoTagFun = ( bunOutObj : Rollup.OutputBundle, pagFolStr : string ) : string => { // What: Photo Tag Function. Why: A page's largest photo shouldn't wait for the script before it starts loading. How: This finds the photo's built copies and writes their tag.
+
+
+	const prePhoObj = PRE_PHO_OBJ[ pagFolStr ]; // What: Preload Photo Object. Why: Only some pages open on a photo. How: This is the page's row, if it has one.
+
+
+	if ( !prePhoObj ) return ''; // What: No Photo Guard. Why: Most pages have no photo to preload. How: This returns no tag.
+
+
+
+	const copEndArr = Object.keys( prePhoObj.sizObj ).filter( ( filNamStr ) => filNamStr.startsWith( prePhoObj.namStr ) ).map( ( filNamStr ) => filNamStr.slice( prePhoObj.namStr.length ) ); // What: Copy End Array. Why: The preload offers every copy the photo has. How: This keeps the sizes file's names that open with the photo's and takes each one's ending.
+
+	const copUrlObj = Object.fromEntries( copEndArr.map( ( copEndStr ) => { // What: Copy URL Object. Why: Each copy's built name carries a hash. How: This pairs each ending with its copy's built address.
+
+
+		const souPatStr = `src/pages/${ pagFolStr }/${ prePhoObj.namStr }${ copEndStr }.webp`;                                                                 // What: Source Path String. Why: The copy is found in the bundle by its path. How: This adds the copy's ending to the photo's name.
+		const bunAssObj = Object.values( bunOutObj ).find( ( bunIteObj ) => bunIteObj.type === 'asset' && bunIteObj.originalFileNames.includes( souPatStr ) ); // What: Bundle Asset Object. Why: The preload names the built file. How: This finds the asset built from the copy.
+
+
+		if ( !bunAssObj ) throw new Error( `The build should hold ${ souPatStr } for the page ${ pagFolStr } to preload, and doesn't.` ); // What: Missing Copy Guard. Why: A renamed copy would quietly drop the preload. How: This stops the build, naming the file and the page.
+
+
+
+		return [ copEndStr, `/${ bunAssObj.fileName }` ]; // What: Copy Pair Return. Why: The page asks for the copy from the site's root. How: This returns the ending and the built file's address.
+
+
+	} ) );
+
+
+
+	return `<link rel='preload' as='image' type='image/webp' fetchpriority='high' href='${ copUrlObj[ '' ] }' imagesizes='${ prePhoObj.sizStr }' imagesrcset='${ souSetFun( prePhoObj.namStr, copUrlObj, prePhoObj.sizObj ) }'>\n`; // What: Tag Return. Why: The preload is reused only when it offers what the page's image does. How: This gives the image's copies, sizes, and priority, with the full copy for a browser that can't choose.
+
+
+};
+
+// #endregion phoTagFun
+
+
+
 // #region porPreFun
 
 /**
@@ -275,12 +354,8 @@ const modTagFun = ( bunOutObj : Rollup.OutputBundle, modEndArr : string[] ) : st
  *
  * @summary
  * Builds the Vite plugin that has the built home page fetch the hero's
- * portrait while the site's script is still loading. The portrait is the
- * page's largest first paint, and React adds its image only once the script
- * has run, so the browser otherwise finds it late. For production builds only,
- * this adds a high priority preload to the page's head, offering the same
- * copies and sizes as the page's image. The build stops if a copy is missing,
- * so a renamed photo can't quietly drop the preload.
+ * portrait while the site's script is still loading, by adding phoTagFun's tag
+ * for it to the page's head. It runs for production builds only.
  *
  * @author z4nta0 <https://github.com/z4nta0>
  *
@@ -301,40 +376,7 @@ const porPreFun = () : Plugin => ({ // What: Portrait Preload Function. Why: The
 	apply : 'build',            // What: Apply. Why: Only a build knows the photos' hashed names. How: This runs the plugin only during a production build.
 	name  : 'portrait-preload', // What: Name. Why: Vite reports a plugin's warnings and errors under its name. How: This names the plugin.
 
-	transformIndexHtml : ( htmTexStr, cotIndObj ) => { // What: Transform Index HTML Hook. Why: The preload belongs in the page's head. How: This finds the portrait's built copies and adds their tag.
-
-
-		const [ smaUrlStr, medUrlStr, larUrlStr ] = [ '-small', '-medium', '' ].map( ( copSufStr ) => { // What: Small URL String. Why: Each copy's built name carries a hash. How: This is the small copy's address. // What: Medium URL String. Why: Each copy's built name carries a hash. How: This is the medium copy's address. // What: Large URL String. Why: Each copy's built name carries a hash. How: This is the full copy's address.
-
-
-			const souPatStr = `src/pages/home/portrait-both${ copSufStr }.webp`;                                                                                                     // What: Source Path String. Why: The copy is found in the bundle by its path. How: This adds the copy's ending to the portrait's name.
-			const bunAssObj = Object.values( cotIndObj.bundle ?? {} ).find( ( bunIteObj ) => bunIteObj.type === 'asset' && bunIteObj.originalFileNames.includes( souPatStr ) ); // What: Bundle Asset Object. Why: The preload names the built file. How: This finds the asset built from the copy.
-
-
-			if ( !bunAssObj ) throw new Error( `The build should hold ${ souPatStr } for the home page to preload, and doesn't.` ); // What: Missing Copy Guard. Why: A renamed copy would quietly drop the preload. How: This stops the build, naming the file.
-
-
-
-			return `/${ bunAssObj.fileName }`; // What: Copy Address Return. Why: The page asks for the copy from the site's root. How: This returns the built file's address.
-
-
-		} );
-
-		const porAttObj = { as : 'image', fetchpriority : 'high', href : larUrlStr, imagesizes : POR_SIZ_STR, imagesrcset : porSetFun( smaUrlStr, medUrlStr, larUrlStr ), rel : 'preload', type : 'image/webp' }; // What: Portrait Attribute Object. Why: The preload is reused only when it offers what the page's image does. How: This gives the image's copies, sizes, and priority, with the full copy for a browser that can't choose.
-
-
-
-		return { // What: Page And Tag Return. Why: Vite adds the tags a hook returns to the page. How: This keeps the page as it is and adds the preload.
-
-
-			html : htmTexStr,                                                 // What: HTML. Why: The page itself stays as it is. How: This hands it back unchanged.
-			tags : [ { attrs : porAttObj, injectTo : 'head', tag : 'link' } ] // What: Tags. Why: The portrait should start loading with the page. How: This adds one preload link for it.
-
-
-		};
-
-
-	}
+	transformIndexHtml : ( htmTexStr, cotIndObj ) => htmTexStr.replace( '</head>', () => `${ phoTagFun( cotIndObj.bundle ?? {}, 'home' ) }</head>` ) // What: Transform Index HTML Hook. Why: The preload belongs in the page's head. How: This adds the portrait's tag at the head's end.
 
 
 });
@@ -351,10 +393,11 @@ const porPreFun = () : Plugin => ({ // What: Portrait Preload Function. Why: The
  * @summary
  * Builds the Vite plugin that gives every page but Home a raw page of its
  * own, the 404 page included, which public/_redirects serves at that page's
- * address. Each is the built index.html without the home page's portrait
- * preload, plus modTagFun's tags for the page's own script and stylesheet. The
- * app inside is the same, so its router still shows the page the address
- * names. The build stops if index.html holds no portrait preload to take out.
+ * address. Each is the built index.html with the home page's portrait preload
+ * swapped for the page's own photo, or for nothing where it has none, plus
+ * modTagFun's tags for the page's script and stylesheet. The app inside is
+ * the same, so its router still shows the page the address names. The build
+ * stops if index.html holds no portrait preload to take out.
  *
  * @author z4nta0 <https://github.com/z4nta0>
  *
@@ -382,11 +425,11 @@ const rawPagFun = () : Plugin => ({ // What: Raw Pages Function. Why: A browser 
 		const indHtmStr = indFilObj?.type === 'asset' ? String( indFilObj.source ) : ''; // What: Index HTML String. Why: The tags are edited as text. How: This reads the page, or an empty string if it's missing.
 
 
-		if ( !POR_PRE_REG.test( indHtmStr ) ) throw new Error( "The built index.html should preload the portrait, for the other pages to leave out, and doesn't." ); // What: Missing Preload Guard. Why: A reworded tag would quietly stay in every raw page. How: This stops the build when the pattern finds nothing.
+		if ( !POR_PRE_REG.test( indHtmStr ) ) throw new Error( "The built index.html should preload the portrait, for the other pages to swap out, and doesn't." ); // What: Missing Preload Guard. Why: A reworded tag would quietly stay in every raw page. How: This stops the build when the pattern finds nothing.
 
 
 
-		for ( const [ rawNamStr, pagFolStr ] of RAW_PAG_ARR ) writeFileSync( join( outOptObj.dir ?? '', `${ rawNamStr }.html` ), indHtmStr.replace( POR_PRE_REG, '' ).replace( '</head>', `${ modTagFun( bunOutObj, [ `/src/pages/${ pagFolStr }/${ pagFolStr }.tsx` ] ) }\n</head>` ) ); // What: Raw Page Loop. Why: Netlify serves each file at its page's address. How: This swaps the portrait's preload for the page's own files in a copy of index.html and writes it beside it.
+		for ( const [ rawNamStr, pagFolStr ] of RAW_PAG_ARR ) writeFileSync( join( outOptObj.dir ?? '', `${ rawNamStr }.html` ), indHtmStr.replace( POR_PRE_REG, () => phoTagFun( bunOutObj, pagFolStr ) ).replace( '</head>', `${ modTagFun( bunOutObj, [ `/src/pages/${ pagFolStr }/${ pagFolStr }.tsx` ] ) }\n</head>` ) ); // What: Raw Page Loop. Why: Netlify serves each file at its page's address. How: This swaps the portrait's preload for the page's own photo, if it has one, adds the page's files to a copy of index.html, and writes it beside it.
 
 
 	}

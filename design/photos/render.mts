@@ -25,8 +25,9 @@ import { writeFileSync } from 'node:fs';          // What: Write File Sync. Why:
  * to that square here, so no hidden pixels ship. Each is then scaled down to
  * three times the largest size the site shows it at, never up, so it stays
  * sharp on the densest phone screens, and encoded at the lowest quality that
- * showed no difference from the original at the size it's drawn. The portrait
- * also ships as smaller copies, which the page offers the browser by width.
+ * showed no difference from the original at the size it's drawn. Every
+ * photo also ships as smaller copies, which its page offers the browser by
+ * width.
  * Last, it writes a photo-sizes.ts into each page's folder, the width and
  * height of every photo it wrote there, which the page's img elements read so
  * nothing shifts while photos load. Run it with npm run photos whenever a
@@ -64,9 +65,10 @@ type PhoRecTyp = { pagStr : string, quaNum : number, souStr : string, squBoo : b
  *   its sizes file are written into.
  *
  * - `quaNum` (Number): Quality Number, the WebP quality, judged at 3x zoom on
- *   the portrait's fur and the cartoon's outlines: 0.85 for About's photos,
- *   and less for the portrait's copies, which keeps each one within the size
- *   PageSpeed allows a WebP, about a sixth of a byte per pixel plus 4 KB.
+ *   the portrait's fur and the cartoon's outlines: 0.85 for About's full
+ *   copies, 0.8 for its smaller ones, and less for the portrait's, which keeps
+ *   each smaller copy within the size PageSpeed allows a WebP, about a sixth
+ *   of a byte per pixel plus 4 KB.
  *
  * - `souStr` (String): Source String, the original's file name in this
  *   folder; the WebP takes the same name, plus the row's ending.
@@ -90,11 +92,18 @@ const PHO_REC_ARR : PhoRecTyp[] = [ // What: Photo Record Array. Why: The script
 
 
 	{ pagStr : 'about', quaNum : 0.85, souStr : 'group-photo.jpg',   squBoo : false, sufStr : '',        widNum : 909  }, // What: About Group Photo Row. Why: The About intro shows the cartoon of both girls. How: This rebuilds it whole, not cropped.
+	{ pagStr : 'about', quaNum : 0.8,  souStr : 'group-photo.jpg',   squBoo : false, sufStr : '-medium', widNum : 540  }, // What: About Group Photo Medium Row. Why: PageSpeed's test phone draws the cartoon about 530 pixels wide. How: This is a little wider than that.
+	{ pagStr : 'about', quaNum : 0.8,  souStr : 'group-photo.jpg',   squBoo : false, sufStr : '-small',  widNum : 304  }, // What: About Group Photo Small Row. Why: A plain wide screen draws the cartoon about 303 pixels wide. How: This is a little wider than that.
 	{ pagStr : 'about', quaNum : 0.85, souStr : 'lilah.jpg',         squBoo : true,  sufStr : '',        widNum : 390  }, // What: Lilah Photo Row. Why: Lilah's card shows her photo in a round frame. How: This rebuilds it cropped to a centered square.
+	{ pagStr : 'about', quaNum : 0.8,  souStr : 'lilah.jpg',         squBoo : true,  sufStr : '-medium', widNum : 232  }, // What: Lilah Medium Row. Why: PageSpeed's test phone draws her photo about 227 pixels wide. How: This is a little wider than that.
+	{ pagStr : 'about', quaNum : 0.8,  souStr : 'lilah.jpg',         squBoo : true,  sufStr : '-small',  widNum : 132  }, // What: Lilah Small Row. Why: A plain wide screen draws her photo about 130 pixels wide. How: This is a little wider than that.
 	{ pagStr : 'about', quaNum : 0.85, souStr : 'norah.jpg',         squBoo : true,  sufStr : '',        widNum : 390  }, // What: Norah Photo Row. Why: Norah's card shows her photo in a round frame. How: This rebuilds it cropped to a centered square.
+	{ pagStr : 'about', quaNum : 0.8,  souStr : 'norah.jpg',         squBoo : true,  sufStr : '-medium', widNum : 232  }, // What: Norah Medium Row. Why: PageSpeed's test phone draws her photo about 227 pixels wide. How: This is a little wider than that.
+	{ pagStr : 'about', quaNum : 0.8,  souStr : 'norah.jpg',         squBoo : true,  sufStr : '-small',  widNum : 132  }, // What: Norah Small Row. Why: A plain wide screen draws her photo about 130 pixels wide. How: This is a little wider than that.
 	{ pagStr : 'home',  quaNum : 0.8,  souStr : 'portrait-both.jpg', squBoo : true,  sufStr : '',        widNum : 1035 }, // What: Home Portrait Photo Row. Why: The hero shows both girls in a square frame, and the densest wide screens need the most pixels. How: This rebuilds it cropped to a centered square.
 	{ pagStr : 'home',  quaNum : 0.65, souStr : 'portrait-both.jpg', squBoo : true,  sufStr : '-medium', widNum : 720  }, // What: Home Portrait Medium Row. Why: The densest phones draw the portrait about 710 pixels wide, and a wide screen of double density about 690. How: This is a little wider than both.
-	{ pagStr : 'home',  quaNum : 0.6,  souStr : 'portrait-both.jpg', squBoo : true,  sufStr : '-small',  widNum : 424  }  // What: Home Portrait Small Row. Why: PageSpeed's test phone draws the portrait about 414 pixels wide, and a plain wide screen at most about 345. How: This is a little wider than both.
+	{ pagStr : 'home',  quaNum : 0.6,  souStr : 'portrait-both.jpg', squBoo : true,  sufStr : '-small',  widNum : 424  }, // What: Home Portrait Small Row. Why: PageSpeed's test phone draws the portrait about 414 pixels wide. How: This is a little wider than that.
+	{ pagStr : 'home',  quaNum : 0.55, souStr : 'portrait-both.jpg', squBoo : true,  sufStr : '-tiny',   widNum : 346  }  // What: Home Portrait Tiny Row. Why: A plain wide screen draws the portrait at most about 345 pixels wide. How: This is a little wider than that.
 
 
 ];

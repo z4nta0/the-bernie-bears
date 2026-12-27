@@ -42,7 +42,8 @@ const PHO_SIZ_OBJ : Record< string, HomPhsTyp > = { // What: Photo Sizes Object.
 
 	'portrait-both'        : { heiNum : 1035, widNum : 1035 },
 	'portrait-both-medium' : { heiNum : 720,  widNum : 720  },
-	'portrait-both-small'  : { heiNum : 424,  widNum : 424  }
+	'portrait-both-small'  : { heiNum : 424,  widNum : 424  },
+	'portrait-both-tiny'   : { heiNum : 346,  widNum : 346  }
 
 
 };
