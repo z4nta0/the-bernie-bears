@@ -119,6 +119,19 @@ test( 'the other hardening headers are set', () => { // What: Hardening Headers 
 
 } );
 
+
+
+test( "the build's hashed assets are cached for a year", () => { // What: Asset Cache Test. Why: Without a long cache, a returning visitor downloads every font and photo again, and WebKit fetches a preloaded font twice. How: This finds the /assets/* block in public/_headers and checks its Cache-Control line.
+
+
+	const heaTexStr = readFileSync( join( ROO_DIR_STR, 'public/_headers' ), 'utf8' ); // What: Headers Text String. Why: The rule is checked in the file Netlify reads. How: This reads it.
+
+
+	expect( heaTexStr ).toMatch( /^\/assets\/\*\n\tCache-Control: public, max-age=31536000, immutable$/m ); // What: Asset Cache Assertion. Why: A hashed file never changes under its name, so a browser can keep it. How: This checks the block sends a year-long, immutable cache.
+
+
+} );
+
 // #endregion Headers Checks
 
 

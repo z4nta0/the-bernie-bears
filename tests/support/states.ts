@@ -127,6 +127,45 @@ const STA_REC_ARR : StaRecTyp[] = [ // What: State Record Array. Why: The state-
 
 // #region Helpers
 
+// #region opePagFun
+
+/**
+ * opePagFun = Open Page Function
+ *
+ * @summary
+ * Loads a path and waits until the main landmark holds its page. Every page
+ * but Home renders once its own code has loaded, which can be after the
+ * browser's load event, so a test that scrolled or measured right after the
+ * load could find no page there yet.
+ *
+ * @author z4nta0 <https://github.com/z4nta0>
+ *
+ * @param curPagObj - Current Page Object: The Playwright page to load it in.
+ * @param rouPatStr - Route Path String: The path to load.
+ *
+ * @returns A promise that settles once the page has rendered, with no value.
+ *
+ * @example
+ * ```ts
+ * opePagFun(page, '/about') // => Promise<void>
+ * ```
+ *
+*/
+
+async function opePagFun ( curPagObj : Page, rouPatStr : string ) : Promise< void > {
+
+
+	await curPagObj.goto( rouPatStr ); // What: Page Load Call. Why: The page starts from a fresh load of its address. How: This opens the path on the suite's server.
+
+	await curPagObj.locator( '#main > *' ).first().waitFor(); // What: Page Render Wait. Why: The page's code can arrive after the load event. How: This waits until the main landmark holds the page.
+
+
+}
+
+// #endregion opePagFun
+
+
+
 // #region revPagFun
 
 /**
@@ -138,8 +177,9 @@ const STA_REC_ARR : StaRecTyp[] = [ // What: State Record Array. Why: The state-
  * lazily only loads once it nears the screen, so a page that's never scrolled
  * would keep it blank, and a full-page screenshot or an axe scan would miss
  * it. Each step pauses briefly so the browser starts the images coming into
- * view, and every jump is instant, overriding any smooth scrolling the page
- * asks for.
+ * view, and any image the pass left unloaded is brought back into view and
+ * waited on, up to five seconds each. Every jump is instant, overriding any
+ * smooth scrolling the page asks for.
  *
  * @author z4nta0 <https://github.com/z4nta0>
  *
@@ -158,7 +198,7 @@ const STA_REC_ARR : StaRecTyp[] = [ // What: State Record Array. Why: The state-
 async function revPagFun ( curPagObj : Page ) : Promise< void > {
 
 
-	await curPagObj.evaluate( async () => { // What: Page Scroll Pass. Why: Images that load lazily have to be scrolled near before they're checked. How: This steps down the page half a screen at a time, pausing at each step, then returns to the top.
+	await curPagObj.evaluate( async () => { // What: Page Scroll Pass. Why: Images that load lazily have to be scrolled near before they're checked. How: This steps down the page half a screen at a time, pausing at each step, brings back any image left unloaded, then returns to the top.
 
 
 		for ( let scrTopNum = 0; scrTopNum < document.documentElement.scrollHeight; scrTopNum += window.innerHeight / 2 ) { // What: Scroll Step Loop. Why: Every image has to come near the viewport at some point. How: This moves the scroll position down by half the viewport's height each pass until it passes the page's end.
@@ -167,6 +207,18 @@ async function revPagFun ( curPagObj : Page ) : Promise< void > {
 			window.scrollTo( { behavior : 'instant', top : scrTopNum } ); // What: Scroll Step Call. Why: The next stretch of the page has to come into view. How: This jumps straight to the step's position, skipping any smooth scrolling.
 
 			await new Promise( ( resProFun ) => setTimeout( resProFun, 100 ) ); // What: Step Pause Wait. Why: The browser decides to start a lazy image on its own schedule, not the moment the page moves. How: This waits 100ms before the next step.
+
+
+		}
+
+
+
+		for ( const imaCurEle of Array.from( document.images ).filter( ( imaFilEle ) => !imaFilEle.complete ) ) { // What: Unloaded Image Loop. Why: WebKit can drop a lazy image's load when the pass moves it out of view before it arrives, leaving it blank for good. How: This brings back each image still unloaded after the pass.
+
+
+			imaCurEle.scrollIntoView( { behavior : 'instant', block : 'center' } ); // What: Image Return Call. Why: A lazy image starts loading only once it nears the screen again. How: This jumps it to the middle of the view.
+
+			await Promise.race( [ new Promise( ( resProFun ) => [ 'error', 'load' ].forEach( ( eveNamStr ) => imaCurEle.addEventListener( eveNamStr, resProFun, { once : true } ) ) ), new Promise( ( resProFun ) => setTimeout( resProFun, 5000 ) ) ] ); // What: Image Arrival Wait. Why: The image should finish loading before the page moves on. How: This waits for its load or error event, or five seconds, whichever comes first.
 
 
 		}
@@ -198,7 +250,7 @@ async function revPagFun ( curPagObj : Page ) : Promise< void > {
  * isn't enough, since a fade can start just after the last one ends, so the
  * page has to read as still on five checks in a row, 100ms apart. It fails
  * after 5 seconds rather than hanging, which leaves plenty of room for each
- * page's entrance fade.
+ * page's entrance.
  *
  * @author z4nta0 <https://github.com/z4nta0>
  *
@@ -253,13 +305,12 @@ async function waiSetFun ( curPagObj : Page ) : Promise< void > {
  * opeStaFun = Open State Function
  *
  * @summary
- * Opens one state on a page and waits until it's settled: sizes the
- * viewport, loads the path, waits for the web fonts, scrolls through the
- * page so every lazily loaded image starts loading ({@link revPagFun}),
- * waits for every image to decode, runs the state's action if it has one,
- * then waits until the page stays still ({@link waiSetFun}), so a check
- * doesn't measure a heading halfway through its entrance fade or a menu
- * halfway open.
+ * Opens one state on a page and waits until it's settled: sizes the viewport,
+ * opens the path ({@link opePagFun}), waits for the web fonts, scrolls through
+ * the page so every lazily loaded image starts loading ({@link revPagFun}),
+ * waits for every image to decode, runs the state's action if it has one, then
+ * waits until the page stays still ({@link waiSetFun}), so a check doesn't
+ * measure a heading halfway through its entrance or a menu halfway open.
  *
  * @author z4nta0 <https://github.com/z4nta0>
  *
@@ -281,7 +332,7 @@ async function opeStaFun ( curPagObj : Page, staRecObj : StaRecTyp ) : Promise< 
 
 	await curPagObj.setViewportSize( { height : staRecObj.heiNum, width : staRecObj.widNum } ); // What: Viewport Size Call. Why: The state's layout depends on its width. How: This sizes the page before it loads, so breakpoints apply from the first paint.
 
-	await curPagObj.goto( staRecObj.patStr ); // What: Page Load Call. Why: Each state starts from a fresh load of its route. How: This opens the path on the suite's server.
+	await opePagFun( curPagObj, staRecObj.patStr ); // What: Page Open Call. Why: Each state starts from a fresh load of its route. How: This opens the path and waits for its page to render.
 
 	await curPagObj.evaluate( () => document.fonts.ready ); // What: Fonts Ready Wait. Why: Text measured before its web font loads would have the wrong size and wrapping. How: This waits until the fonts the page uses have loaded.
 
@@ -308,7 +359,7 @@ async function opeStaFun ( curPagObj : Page, staRecObj : StaRecTyp ) : Promise< 
 
 // #region Exports
 
-export { opeStaFun, STA_REC_ARR, type StaRecTyp }; // What: Named Exports. Why: The specs that open a page state share these states and their opener. How: This exports the state list, its type, and the helper that opens one.
+export { opePagFun, opeStaFun, STA_REC_ARR, type StaRecTyp }; // What: Named Exports. Why: The specs that open a page or one of its states share these states and their openers. How: This exports the state list, its type, and the helpers that open a page and a state.
 
 // #endregion Exports
 

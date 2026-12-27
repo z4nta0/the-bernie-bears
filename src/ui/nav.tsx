@@ -390,11 +390,11 @@ function NavBarCom () : React.JSX.Element {
 										rel='noopener'
 										target='_blank'
 
-										aria-label={ socProObj.plaStr }
+										aria-label={ `${ socProObj.plaStr } (opens in a new tab)` }
 
 										onAuxClick={ auxCloFun }
 										onClick={ cloMenFun }
-									>{ /* What: Menu Social Anchor Element. Why: Each profile should be recognizable at a glance. How: This shows the platform's mark in its brand color on its pale tint, named by the platform for screen readers, opening the profile in a new tab without giving it access to this one, and closes the menu. */ }
+									>{ /* What: Menu Social Anchor Element. Why: Each profile should be recognizable at a glance. How: This shows the platform's mark in its brand color on its pale tint, named by the platform, with a note that it opens a new tab, for screen readers, opening the profile in a new tab without giving it access to this one, and closes the menu. */ }
 
 
 										<svg
@@ -434,7 +434,7 @@ function NavBarCom () : React.JSX.Element {
 
 								onAuxClick={ auxCloFun }
 								onClick={ cloMenFun }
-							>Visit the Official Site<span className={ cssModObj.arrIcoSpa } aria-hidden='true'>→</span></a>{ /* What: Menu Official Anchor Element. Why: This site exists to send visitors to the brand's main site. How: This opens it in a new tab and closes the menu, its arrow hidden from screen readers. */ }
+							>Visit the Official Site<span className={ cssModObj.visHidSpa }> (opens in a new tab)</span><span className={ cssModObj.arrIcoSpa } aria-hidden='true'>→</span></a>{ /* What: Menu Official Anchor Element. Why: This site exists to send visitors to the brand's main site. How: This opens it in a new tab and closes the menu, its arrow hidden from screen readers and its new tab note hidden from sight. */ }
 
 							<p className={ cssModObj.menTagPar }>Lilah & Norah: spreading joy, bear hugs & fluffy paws one day at a time</p>{ /* What: Menu Tagline Paragraph Element. Why: The menu ends on the girls' motto, as the footer does. How: This shows it small and quiet. */ }
 

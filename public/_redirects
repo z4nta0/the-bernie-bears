@@ -1,2 +1,14 @@
-# What: Single Page App Fallback Rule. Why: The site routes every page in the browser through React Router and has no server routes, so any path without a file of its own has to load the one page. How: This rewrites every such path to index.html with a 200 status rather than redirecting, while real files keep being served first.
-/*    /index.html   200
+# What: Well-Known Folder Rule. Why: AI tools look for manifests in /.well-known/, and the site serves none, so the catch-all below would answer with the app's page, which they read as a broken manifest. How: This answers every address in the folder with a 404 status, serving the app, which shows its 404 page, while a real file put there later is still served first.
+/.well-known/*    /404.html    404
+
+
+
+# What: Page Rules. Why: Each page that loads its code as a file of its own has a raw page, written by vite.config.ts, that asks for that file early and leaves out the home page's portrait. How: These rewrite each one's address to its raw page, ahead of the catch-all.
+/about      /about.html      200
+/contact    /contact.html    200
+/links      /links.html      200
+
+
+
+# What: Single Page App Fallback Rule. Why: The site routes every page in the browser through React Router and has no server routes, so any path without a rule or a file of its own has to load the app's 404 page. How: This rewrites every such path to 404.html, the raw page vite.config.ts writes for it, with a 200 status rather than redirecting, while real files, index.html at the root included, keep being served first.
+/*    /404.html    200

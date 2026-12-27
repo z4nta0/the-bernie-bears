@@ -3,8 +3,9 @@
 
 // #region Imports
 
-import { expect } from '@playwright/test'; // What: Expect. Why: Each check passes only when the page lands where it should. How: This asserts on what each check reads.
-import { test   } from '@playwright/test'; // What: Test. Why: Each navigation case is its own test. How: This declares them.
+import { expect    } from '@playwright/test';     // What: Expect. Why: Each check passes only when the page lands where it should. How: This asserts on what each check reads.
+import { opePagFun } from '../support/states.ts'; // What: Open Page Function. Why: Every page but Home renders once its own code has loaded. How: This loads a path and waits for its page.
+import { test      } from '@playwright/test';     // What: Test. Why: Each navigation case is its own test. How: This declares them.
 
 
 import type { Page } from '@playwright/test'; // What: Page. Why: The helpers drive a Playwright page. How: This types their page parameters.
@@ -20,12 +21,12 @@ import type { Page } from '@playwright/test'; // What: Page. Why: The helpers dr
  * Checks that moving between pages behaves like a multi-page site, in
  * whichever engine the project runs. A client-side router keeps the scroll
  * position when it swaps pages, so the useScrTopFun hook the app root calls
- * puts a link-driven navigation back at the top, and returns back,
- * forward, and a reload to the position each history entry was left at. Links
- * clicked far down a page open the next page at its top, while history and
- * reloads return to the exact earlier position, and a fresh load, a hash, and
- * malformed saved positions are each handled. Every page also opens with a
- * skip link that moves focus to the main content.
+ * puts a link-driven navigation back at the top, and returns back, forward,
+ * and a reload to the position each history entry was left at. Links clicked
+ * far down a page open the next page at its top, while history and reloads
+ * return to the exact earlier position, and a fresh load, a hash, a malformed
+ * one, and malformed saved positions are each handled. Every page also opens
+ * with a skip link that moves focus to the main content.
  *
  * Sections:
  *  - Constants
@@ -226,7 +227,7 @@ for ( const [ froIndNum, froLinObj ] of PAG_LIN_ARR.entries() ) { // What: Start
 
 		await curPagObj.setViewportSize( { height : 900, width : 1440 } ); // What: Desktop Viewport Call. Why: The footer shows every page link side by side at desktop width. How: This sizes the page before it loads.
 
-		await curPagObj.goto( froLinObj.patStr ); // What: Start Page Navigation. Why: The check starts on its page. How: This loads it.
+		await opePagFun( curPagObj, froLinObj.patStr ); // What: Start Page Navigation. Why: The check starts on its page. How: This loads it.
 
 
 		const botTopNum = await botScrFun( curPagObj ); // What: Bottom Top Number. Why: The click happens where the footer is. How: This scrolls to the end of the page and reads how far down it sits.
@@ -252,7 +253,7 @@ test( "the current page's own bar link scrolls back to the top", async ( { page 
 
 	await curPagObj.setViewportSize( { height : 900, width : 1440 } ); // What: Desktop Viewport Call. Why: The bar shows its links at desktop width. How: This sizes the page before it loads.
 
-	await curPagObj.goto( '/about' ); // What: About Page Navigation. Why: About is long enough to scroll well down. How: This loads it.
+	await opePagFun( curPagObj, '/about' ); // What: About Page Navigation. Why: About is long enough to scroll well down. How: This loads it.
 
 
 	const botTopNum = await botScrFun( curPagObj ); // What: Bottom Top Number. Why: The click should come from far down the page. How: This scrolls to the end of the page and reads how far down it sits.
@@ -354,6 +355,8 @@ test( 'a reload returns the page to where it was left', async ( { page : curPagO
 
 	await expect.poll( () => curPagObj.evaluate( () => window.scrollY ) ).toBe( leaTopNum ); // What: Reloaded Position Assertion. Why: A reload should open the page where it was left. How: This polls the scroll position until it matches the leaving position.
 
+	expect( await curPagObj.evaluate( () => history.scrollRestoration ) ).toBe( 'manual' ); // What: Manual Restoration Assertion. Why: Chromium and WebKit restore a reload's position on their own, so the position alone can't show the hook did it. How: This checks the hook has turned the browser's own restoring off.
+
 
 } );
 
@@ -441,6 +444,26 @@ test( 'a hash added to the address wins over a saved position', async ( { page :
 
 
 
+test( 'an address with a malformed hash opens the page at its top', async ( { page : curPagObj } ) => { // What: Malformed Hash Test. Why: A hash can hold an escape that can't be decoded, and an error thrown while reading it would take down the whole site. How: This opens Home with one, and checks its heading shows at the top with no error raised.
+
+
+	const errLisArr : string[] = []; // What: Error List Array. Why: An uncaught error in the page would mean the hook choked on the hash. How: This collects every one the page raises.
+
+
+	curPagObj.on( 'pageerror', ( errCurObj ) => errLisArr.push( errCurObj.message ) ); // What: Page Error Listener. Why: Errors thrown in the page don't fail the test by themselves. How: This records each one's message.
+
+	await curPagObj.goto( '/#%E0' ); // What: Malformed Address Navigation. Why: The hook reads the hash as the page opens. How: This loads Home with half of an encoded character as its hash.
+
+	await expect( curPagObj.getByRole( 'heading', { level : 1 } ) ).toBeVisible(); // What: Heading Assertion. Why: A thrown error would leave the page blank. How: This waits for Home's heading.
+
+	expect( await curPagObj.evaluate( () => window.scrollY ) ).toBe( 0 ); // What: Top Assertion. Why: A hash that names nothing leaves the page at its top. How: This reads the scroll position.
+	expect( errLisArr ).toEqual( [] );                                    // What: No Error Assertion. Why: The page passes only when the hook handled the hash. How: This compares the collected errors with an empty list, so a failure prints each one.
+
+
+} );
+
+
+
 test( 'malformed saved scroll positions are ignored rather than breaking the page', async ( { page : curPagObj } ) => { // What: Malformed Storage Test. Why: Session storage can hold something another version or a visitor left, and the scroll hook reads it as the site loads. How: This plants a value that parses but isn't a list of pairs before the site loads, scrolls so the recorder and its save run too, and checks the page raised no error.
 
 
@@ -518,7 +541,7 @@ for ( const { labStr : pagLabStr, patStr : rouPatStr } of [ ...PAG_LIN_ARR, { la
 
 		await curPagObj.setViewportSize( { height : 900, width : 1440 } ); // What: Desktop Viewport Call. Why: The bar shows all its links at desktop width, the most a keyboard user would Tab past. How: This sizes the page before it loads.
 
-		await curPagObj.goto( rouPatStr ); // What: Page Navigation. Why: The skip link is checked on each page. How: This loads the page.
+		await opePagFun( curPagObj, rouPatStr ); // What: Page Navigation. Why: The skip link is checked on each page. How: This loads the page.
 
 		await expect( curPagObj.getByRole( 'heading', { level : 1 } ) ).toBeVisible(); // What: Heading Assertion. Why: The first Tab should land once the page has rendered. How: This waits for the page's heading.
 

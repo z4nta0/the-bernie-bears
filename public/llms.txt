@@ -1,0 +1,24 @@
+# The Bernie Bears
+
+> The Bernie Bears are Lilah and Norah, two Bernese Mountain Dog sisters who share bear hugs, silly videos, and costumes across social media. This site introduces them and links to every place to follow along.
+
+The brand’s main site is https://theberniebears.com/, which carries its shop, its story, and its contact form. This site exists to point visitors to it and to the girls’ social pages.
+
+## Pages
+
+- [Home](https://theberniebears.dog/): Who Lilah and Norah are, and what life with them is like.
+- [Social Links](https://theberniebears.dog/links): Every social page to follow, and the brand’s shop.
+
+## Social pages
+
+- [Facebook](https://www.facebook.com/theberniebears)
+- [Instagram](https://www.instagram.com/theberniebears)
+- [YouTube](https://www.youtube.com/@theberniebears)
+- [TikTok](https://www.tiktok.com/@theberniebears)
+- [X](https://x.com/theberniebears)
+- [Pinterest](https://www.pinterest.com/theberniebears/)
+
+## Contact
+
+- [Contact form](https://theberniebears.com/pages/contact): The main site’s Contact Us page.
+- Email: hello@theberniebears.com

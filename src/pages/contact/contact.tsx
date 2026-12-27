@@ -87,7 +87,7 @@ function ConPagCom () : React.JSX.Element {
 
 					<h1 className={ cssModObj.pagTitHea }>Say Hello!</h1>{ /* What: Page Title Heading Element. Why: The page's heading invites visitors to get in touch. How: This names the page. */ }
 
-					<p className={ cssModObj.pagSubPar }>We'd love to hear from you! Lilah & Norah are always listening <span aria-hidden='true'>🐾</span></p>{ /* What: Page Subtitle Paragraph Element. Why: A short line sets a friendly tone. How: This shows it under the heading, ending in a paw print hidden from screen readers. */ }
+					<p className={ cssModObj.pagSubPar }>We’d love to hear from you! Lilah & Norah are always listening <span aria-hidden='true'>🐾</span></p>{ /* What: Page Subtitle Paragraph Element. Why: A short line sets a friendly tone. How: This shows it under the heading, ending in a paw print hidden from screen readers. */ }
 
 
 				</section>
@@ -228,8 +228,8 @@ function ConPagCom () : React.JSX.Element {
 							<h2 className={ cssModObj.panTitHea }>Send Us a Message</h2>{ /* What: Panel Title Heading Element. Why: The panel says what it's for. How: This names it. */ }
 
 							<p className={ cssModObj.panTexPar }>{ /* What: Panel Text Paragraph Element. Why: Visitors should know where their message goes. How: This points them to the main site's contact form, or to email. */ }
-								The best way to reach Lilah & Norah's family is the contact form on
-								The Bernie Bears' main site. You can also email us any time.
+								The best way to reach Lilah & Norah’s family is the contact form on
+								The Bernie Bears’ main site. You can also email us any time.
 							</p>
 
 							<div className={ cssModObj.panActDiv }>{ /* What: Panel Actions Div Element. Why: The two ways to send a message sit together. How: This sets the buttons in a row, wrapping onto two lines at about 815px to 769px wide and at about 450px and below. */ }
@@ -241,7 +241,7 @@ function ConPagCom () : React.JSX.Element {
 									href='https://theberniebears.com/pages/contact'
 									rel='noopener'
 									target='_blank'
-								>Open Contact Form</a>{ /* What: Button Base Anchor Primary Element. Why: The main site's contact form is where messages belong. How: This opens its Contact Us page in a new tab, without giving it access to this one, while still letting its analytics see the visit came from this site. */ }
+								>Open Contact Form<span className={ cssModObj.visHidSpa }> (opens in a new tab)</span></a>{ /* What: Button Base Anchor Primary Element. Why: The main site's contact form is where messages belong. How: This opens its Contact Us page in a new tab, without giving it access to this one, while still letting its analytics see the visit came from this site, and says so to screen readers through a visually hidden note. */ }
 
 								<a
 									className={` ${ cssModObj.butBasAnc }   ${ cssModObj.butBasAncOutline } `}
@@ -275,7 +275,7 @@ function ConPagCom () : React.JSX.Element {
 							aria-hidden='true'
 						>🐻 🐾 🐻</div>{ /* What: Wave Emoji Div Element. Why: A row of bears and a paw leads into the closing line. How: This shows them, hidden from screen readers as decoration. */ }
 
-						<p className={ cssModObj.wavTexPar }>Lilah & Norah can't wait to hear from you!</p>{ /* What: Wave Text Paragraph Element. Why: The page ends warmly. How: This shows the closing line in the script font. */ }
+						<p className={ cssModObj.wavTexPar }>Lilah & Norah can’t wait to hear from you!</p>{ /* What: Wave Text Paragraph Element. Why: The page ends warmly. How: This shows the closing line in the script font. */ }
 
 
 					</div>

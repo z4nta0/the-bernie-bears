@@ -170,7 +170,7 @@ function LinPagCom () : React.JSX.Element {
 
 					<p className={ cssModObj.linIntPar }>{ /* What: Links Intro Paragraph Element. Why: A short line says there's a place for every kind of fan. How: This shows it above the cards, ending in a paw print hidden from screen readers. */ }
 						Whether you love long videos, quick clips, or scrolling through adorable photos,
-						there's a place for every kind of Bernie Bears fan. <span aria-hidden='true'>🐾</span>
+						there’s a place for every kind of Bernie Bears fan. <span aria-hidden='true'>🐾</span>
 					</p>
 
 
@@ -247,6 +247,8 @@ function LinPagCom () : React.JSX.Element {
 									aria-hidden='true'
 								>→</div>{ /* What: Social Arrow Div Element. Why: An arrow shows the card leads somewhere. How: This shows it in the row's brand color, hidden from screen readers as decoration. */ }
 
+								<span className={ cssModObj.visHidSpa }>(opens in a new tab)</span>{ /* What: Visually Hidden Span Element. Why: Screen reader users should know the card opens a new tab. How: This ends the card's announced name with a note hidden from sight. */ }
+
 
 							</a>
 
@@ -267,7 +269,7 @@ function LinPagCom () : React.JSX.Element {
 					<div className={ cssModObj.ctaInnDiv }>{ /* What: Call-To-Action Inner Div Element. Why: The closing words sit in the page's centered column. How: This holds the heading and line. */ }
 
 
-						<h2 className={ cssModObj.ctaTitHea }>Don't miss a thing! <span aria-hidden='true'>🐾</span></h2>{ /* What: Call-To-Action Title Heading Element. Why: The page closes on an invitation. How: This shows it, ending in a paw print hidden from screen readers. */ }
+						<h2 className={ cssModObj.ctaTitHea }>Don’t miss a thing! <span aria-hidden='true'>🐾</span></h2>{ /* What: Call-To-Action Title Heading Element. Why: The page closes on an invitation. How: This shows it, ending in a paw print hidden from screen readers. */ }
 
 						<p className={ cssModObj.ctaTexPar }>{ /* What: Call-To-Action Text Paragraph Element. Why: A short line says how to keep up. How: This shows it under the heading. */ }
 							Hit follow, turn on notifications, and become part of The Bernie Bears community.

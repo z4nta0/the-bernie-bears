@@ -224,6 +224,7 @@
 
 
 }
+
 @keyframes pawIcoSpaLoopBounce { /* What: Paw Icon Span Loop Bounce. Why: The paw rocks so the brand feels playful. How: This tilts it left at rest and right, a little larger, at the halfway point. */
 
 
@@ -562,6 +563,7 @@
 
 
 }
+
 @keyframes menuItemOpenFadeIn { /* What: Menu Item Open Fade In. Why: The phone menu's rows arrive one after another rather than all at once. How: This lowers each row a step into place as it fades in. */
 
 
@@ -702,7 +704,7 @@
 .menSocSvg { /* What: Menu Social SVG. Why: A press anywhere on the tile should register as a press on the link. How: This keeps the icon from catching the pointer. */
 
 
-	pointer-events : none; /* What: Pass-Through Pointer. Why: WebKit doesn't mark a link pressed when the press lands on an SVG shape inside it, so a tap on a logo's middle showed no press feedback. How: This lets every tap fall through the icon to the link itself. */
+	pointer-events : none; /* What: Pass-Through Pointer. Why: The icon is part of its link, so a press on it should land on the link. How: This lets every press fall through the icon to the link itself. */
 
 
 }
@@ -749,6 +751,22 @@
 
 
 	}
+
+
+}
+
+.visHidSpa { /* What: Visually Hidden Span. Why: Screen reader users should hear that the link opens a new tab. How: This shrinks the note to a clipped 1px box out of the layout while it stays readable to screen readers. */
+
+
+	border      : 0;
+	clip-path   : inset( 50% );
+	height      : 1px;
+	margin      : -1px;
+	overflow    : hidden;
+	padding     : 0;
+	position    : absolute;
+	white-space : nowrap;
+	width       : 1px;
 
 
 }

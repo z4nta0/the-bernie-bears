@@ -21,10 +21,10 @@
 
 /* #region pagEntDiv */
 
-.pagEntDiv { /* What: Page Enter Div. Why: The page should arrive gently rather than appear at once. How: This plays the shared fade-up once as the page mounts, holding its first frame until it starts. */
+.pagEntDiv { /* What: Page Enter Div. Why: The page should arrive gently rather than appear at once. How: This plays the slide-up below once as the page mounts, holding its first frame until it starts. */
 
 
-	animation : global( pageEnterFadeIn ) var( --dur-ani-p05 ) var( --mot-sta-eas ) both; /* Duration Animation Base Plus 5 ~= 643.9ms, Motion Standard Easing = ease */
+	animation : pagEntDivOpenSlideUp var( --dur-ani-p05 ) var( --mot-sta-eas ) both; /* Duration Animation Base Plus 5 ~= 643.9ms, Motion Standard Easing = ease */
 
 
 }
@@ -35,6 +35,28 @@
 
 
 		animation : none;
+
+
+	}
+
+
+}
+
+@keyframes pagEntDivOpenSlideUp { /* What: Page Enter Div Open Slide Up. Why: The portrait is the page's largest first paint, and browsers don't count a fully transparent element as painted, so the other pages' fade would record it late. How: This moves the page from the p02 vertical spacing step below to its place, solid throughout. */
+
+
+	from {
+
+
+		transform : translateY( var( --spa-ver-p02 ) ); /* Spacing Vertical Base Plus 2 ~= 25.572px */
+
+
+	}
+
+	to {
+
+
+		transform : translateY( 0 );
 
 
 	}
@@ -358,6 +380,7 @@
 
 
 }
+
 @keyframes herBloDivLoopMorph { /* What: Hero Blob Div Loop Morph. Why: The blob's outline shifts so the hero feels alive. How: This moves through three soft outlines and back to the first. */
 
 
@@ -470,6 +493,7 @@
 
 
 }
+
 @keyframes floBadDivLoopFloat { /* What: Floating Badge Div Loop Float. Why: The badges bob so the hero feels alive. How: This lifts a badge 8px at the halfway point and settles it back. */
 
 

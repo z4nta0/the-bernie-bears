@@ -3,8 +3,10 @@
 
 // #region Imports
 
-import { expect } from '@playwright/test'; // What: Expect. Why: Each check passes only when the page says what it should. How: This asserts on what each check reads.
-import { test   } from '@playwright/test'; // What: Test. Why: Each page and each file is its own test. How: This declares them.
+import { expect      } from '@playwright/test';                // What: Expect. Why: Each check passes only when the page says what it should. How: This asserts on what each check reads.
+import { opePagFun   } from '../support/states.ts';            // What: Open Page Function. Why: Every page but Home renders its head tags once its own code has loaded. How: This loads a path and waits for its page.
+import { SOC_PRO_ARR } from '../../src/ui/social-profiles.ts'; // What: Social Profile Array. Why: llms.txt lists the girls' profiles. How: The summary test compares its links with them.
+import { test        } from '@playwright/test';                // What: Test. Why: Each page and each file is its own test. How: This declares them.
 
 
 import type { Page } from '@playwright/test'; // What: Page. Why: The head helper reads a Playwright page. How: This types its page parameter.
@@ -34,7 +36,9 @@ import type { Page } from '@playwright/test'; // What: Page. Why: The head helpe
  * the card they point at is a 1,200x630 JPEG under 300 KB; and every icon the
  * head links to is served, the PNGs at the size their links promise.
  * robots.txt lets every crawler in and names the sitemap, which lists Home and
- * Social Links alone.
+ * Social Links alone. llms.txt sums up the site and links those two pages and
+ * the profiles, and the built rules answer every address in /.well-known/ with
+ * a 404 ahead of the catch-all.
  *
  * Sections:
  *  - Constants
@@ -52,6 +56,7 @@ import type { Page } from '@playwright/test'; // What: Page. Why: The head helpe
 const HOM_DES_STR = 'Meet Lilah and Norah, two Bernese Mountain Dog sisters sharing bear hugs, silly videos, and fluffy fun. Come follow along!'; // What: Home Description String. Why: The raw page and the social tags carry the home page's description, and Social Links has to show its own instead. How: This is the description index.html carries.
 const LIV_URL_STR = 'https://theberniebears.dog/';                                                                                                // What: Live URL String. Why: The checks compare the addresses the pages give with the live address. How: This is the site's production root.
 const MAI_URL_STR = 'https://theberniebears.com/';                                                                                                // What: Main URL String. Why: The structured data has to send search engines to the brand's main site. How: This is the main site's root.
+const PRE_URL_STR = 'http://localhost:5203'; // What: Preview URL String. Why: Link scrapers read the shipped page, which the build minifies, so the raw page is read from the build rather than the dev server. How: This is the address the preview server answers on.
 
 
 
@@ -265,7 +270,7 @@ for ( const heaRowObj of PAG_HEA_ARR ) { // What: Page Head Loop. Why: Every pag
 	test( `${ heaRowObj.patStr } has the right head`, async ( { page : curPagObj } ) => { // What: Page Head Test. Why: Each page should say what it is and whether it belongs in search results. How: This loads the page and checks its head.
 
 
-		await curPagObj.goto( heaRowObj.patStr ); // What: Page Open Call. Why: The check starts on its page. How: This loads it.
+		await opePagFun( curPagObj, heaRowObj.patStr ); // What: Page Open Call. Why: The check starts on its page. How: This loads it.
 
 		await heaCheFun( curPagObj, heaRowObj ); // What: Head Check Call. Why: The page's head is checked against its row. How: This runs every head check.
 
@@ -302,7 +307,7 @@ test( 'moving between pages swaps their head tags', async ( { page : curPagObj }
 test( 'the structured data points to the main site and matches the pages', async ( { page : curPagObj } ) => { // What: Structured Data Test. Why: Search engines may show the brand's details from the JSON-LD, so the profiles and email it gives have to be ones the site shows, and the brand's home has to be the main site. How: This reads the JSON-LD and compares it with the Social Links page's profile links and the Contact page's email.
 
 
-	await curPagObj.goto( '/links' ); // What: Social Links Open Call. Why: The profiles in the data have to be the ones this page links to. How: This loads it.
+	await opePagFun( curPagObj, '/links' ); // What: Social Links Open Call. Why: The profiles in the data have to be the ones this page links to. How: This loads it.
 
 
 	const ldjTexStr = await curPagObj.locator( 'script[type="application/ld+json"]' ).textContent() ?? '{}';                                                                                         // What: Linked-Data-JSON Text String. Why: The structured data is read as written in the page. How: This reads the script's text.
@@ -320,7 +325,7 @@ test( 'the structured data points to the main site and matches the pages', async
 	expect( webNodObj.publisher?.[ '@id' ] ).toBe( orgNodObj[ '@id' ] );                                                                                        // What: Publisher Link Assertion. Why: Search engines join the nodes by their IDs. How: This checks the site names the brand as its publisher.
 	expect( [ ...( orgNodObj.sameAs ?? [] ) ].sort() ).toEqual( socHreArr.filter( ( hreCurStr ) => !hreCurStr.startsWith( MAI_URL_STR ) ).sort() );             // What: Profiles Assertion. Why: Every profile in the data has to be one the page links to, and every profile the page links to belongs in the data. How: This compares the two lists, leaving out the "Shop" card's link to the main site.
 
-	await curPagObj.goto( '/contact' ); // What: Contact Open Call. Why: The data's email has to be the one the Contact page offers. How: This loads it.
+	await opePagFun( curPagObj, '/contact' ); // What: Contact Open Call. Why: The data's email has to be the one the Contact page offers. How: This loads it.
 
 	await expect( curPagObj.locator( `a[href="mailto:${ orgNodObj.email }"]` ).first() ).toBeAttached(); // What: Email Shown Assertion. Why: The email in the data has to be one the site offers. How: This checks the Contact page links to it.
 
@@ -329,10 +334,10 @@ test( 'the structured data points to the main site and matches the pages', async
 
 
 
-test( 'the raw page carries the home title and description for script-free readers', async ( { request : reqCotObj } ) => { // What: Raw Head Test. Why: Link checkers and many crawlers read the page without running the site's script, so the title and description have to be in index.html itself. How: This fetches the root as raw HTML and checks both.
+test( 'the raw page carries the home title and description for script-free readers', async ( { request : reqCotObj } ) => { // What: Raw Head Test. Why: Link checkers and many crawlers read the page without running the site's script, so the title and description have to be in index.html itself. How: This fetches the built root as raw HTML and checks both.
 
 
-	const rawHtmStr = await ( await reqCotObj.get( '/' ) ).text();                                        // What: Raw HTML String. Why: The page is read the way a script-free reader reads it. How: This fetches the root's HTML without a browser.
+	const rawHtmStr = await ( await reqCotObj.get( `${ PRE_URL_STR }/` ) ).text();                                        // What: Raw HTML String. Why: The page is read the way a script-free reader reads what ships. How: This fetches the built root's HTML without a browser.
 	const titTexStr = rawHtmStr.match( /<title>([^<]*)<\/title>/ )?.[ 1 ].replace( /&amp;/g, '&' ) ?? ''; // What: Title Text String. Why: The raw title is checked as written. How: This reads the title element's text and decodes its ampersand.
 
 
@@ -374,13 +379,43 @@ test( 'the sitemap lists Home and Social Links alone', async ( { request : reqCo
 
 
 
-test( 'the social preview tags are complete', async ( { page : curPagObj } ) => { // What: Social Tags Test. Why: A link shared anywhere should show a full card that matches the page. How: This loads the home page and checks every social tag, its absolute URLs, the theme color, and its copy against the page's own title and description.
+test( 'llms.txt sums up the site and links every indexed page and profile', async ( { request : reqCotObj } ) => { // What: AI Summary Test. Why: AI assistants can read llms.txt to learn what the site holds, and a page or profile it leaves out may go unread. How: This fetches the file from the build and checks its opening lines, then its links against the indexed pages and the profiles the site lists.
 
 
-	await curPagObj.goto( '/' ); // What: Home Load Call. Why: Link scrapers read the page every route shares. How: This opens the home page.
+	const llmTexStr = await ( await reqCotObj.get( `${ PRE_URL_STR }/llms.txt` ) ).text();                      // What: Large-Language-Model Text String. Why: The file is checked as it ships. How: This fetches it from the preview server.
+	const linUrlArr = [ ...llmTexStr.matchAll( /\]\(([^)]+)\)/g ) ].map( ( linMatArr ) => linMatArr[ 1 ] ); // What: Link URL Array. Why: The links are compared with the site's own lists. How: This reads each Markdown link's address, in order.
 
 
-	const socTagArr = await curPagObj.locator( 'meta[property^="og:"], meta[name^="twitter:"]' ).evaluateAll( ( tagEleArr ) => tagEleArr.map( ( tagCurEle ) => [ tagCurEle.getAttribute( 'property' ) || tagCurEle.getAttribute( 'name' ) || '', tagCurEle.getAttribute( 'content' ) || '' ] ) ); // What: Social Tag Array. Why: The social tags are read by their keys and values. How: This reads each Open Graph and Twitter tag as a key and content pair.
+	expect( llmTexStr ).toMatch( /^# The Bernie Bears\n\n> \S/ ); // What: Opening Lines Assertion. Why: The format opens with one top heading naming the site, then a summary in a quote. How: This checks the file starts with both.
+	expect( linUrlArr ).toEqual( [ ...PAG_HEA_ARR.flatMap( ( heaRowObj ) => heaRowObj.canStr ?? [] ), ...SOC_PRO_ARR.map( ( socProObj ) => socProObj.urlStr ), `${ MAI_URL_STR }pages/contact` ] ); // What: Linked Pages Assertion. Why: Every indexed page and profile should be listed, and the pages kept out of search left out. How: This checks the links equal the indexed pages' canonical addresses, the profiles, then the main site's contact page.
+
+
+} );
+
+
+
+test( 'every address in /.well-known/ answers 404 ahead of the catch-all', async ( { request : reqCotObj } ) => { // What: Well-Known Rule Test. Why: AI tools look for manifests there, and the catch-all would answer with the app's page, which they read as a broken manifest. How: This fetches the built rules and checks the folder's 404 rule comes before the catch-all.
+
+
+	const rulLisArr = ( await ( await reqCotObj.get( `${ PRE_URL_STR }/_redirects` ) ).text() ).split( '\n' ).map( ( linCurStr ) => linCurStr.trim().split( /\s+/ ).join( ' ' ) ); // What: Rule List Array. Why: Netlify reads the rules line by line, first match first. How: This fetches the built rules and writes each line's fields one space apart.
+
+
+	expect( rulLisArr.indexOf( '/.well-known/* /404.html 404' ) ).toBeGreaterThanOrEqual( 0 );                               // What: Rule Found Assertion. Why: Without the rule the folder would fall through to the app's page. How: This checks the built rules hold it.
+	expect( rulLisArr.indexOf( '/.well-known/* /404.html 404' ) ).toBeLessThan( rulLisArr.indexOf( '/* /404.html 200' ) ); // What: Rule Order Assertion. Why: Netlify uses the first rule that matches, so the catch-all has to come later. How: This compares their places.
+
+
+} );
+
+
+
+test( 'the social preview tags are complete in the raw page', async ( { page : curPagObj, request : reqCotObj } ) => { // What: Social Tags Test. Why: A link shared anywhere should show a full card that matches the page, and link scrapers read the raw page without running the site's script. How: This fetches the built root as raw HTML, loads the home page, and checks every social tag, its absolute URLs, the theme color, and its copy against the page's own title and description.
+
+
+	await curPagObj.goto( '/' ); // What: Home Load Call. Why: The cards' copy is compared with the title and description the home page shows. How: This opens the home page.
+
+
+	const rawHtmStr = await ( await reqCotObj.get( `${ PRE_URL_STR }/` ) ).text(); // What: Raw HTML String. Why: The tags are read the way a link scraper reads what ships. How: This fetches the built root's HTML without a browser.
+	const socTagArr = [ ...rawHtmStr.matchAll( /<meta\s+(?:property|name)=(['"])((?:og|twitter):[^'"]+)\1\s+content=(['"])(.*?)\3/g ) ].map( ( tagMatArr ) => [ tagMatArr[ 2 ], tagMatArr[ 4 ].replace( /&amp;/g, '&' ) ] ); // What: Social Tag Array. Why: The social tags are read by key and value. How: This reads each raw Open Graph and Twitter meta tag as a key and content pair, whichever quotes its attributes use, and decodes its ampersands.
 	const socTagObj = Object.fromEntries( socTagArr ); // What: Social Tag Object. Why: Tags are easier to check by key. How: This turns the pairs into an object.
 
 

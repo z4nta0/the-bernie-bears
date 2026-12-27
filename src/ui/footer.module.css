@@ -88,6 +88,9 @@
 
 }
 
+
+/* #region fooLinAnc */
+
 .fooLinAnc { /* What: Footer Link Anchor. Why: The links should read clearly on the dark band. How: This sets them bold in cream, with no underline, easing their hover color, press dim, and focus ring. */
 
 
@@ -126,6 +129,24 @@
 
 
 }
+
+.visHidSpa { /* What: Visually Hidden Span. Why: Screen reader users should hear that the main site opens in a new tab. How: This shrinks the note to a clipped 1px box out of the layout while it stays readable to screen readers. */
+
+
+	border      : 0;
+	clip-path   : inset( 50% );
+	height      : 1px;
+	margin      : -1px;
+	overflow    : hidden;
+	padding     : 0;
+	position    : absolute;
+	white-space : nowrap;
+	width       : 1px;
+
+
+}
+
+/* #endregion fooLinAnc */
 
 /* #endregion fooNavNav */
 

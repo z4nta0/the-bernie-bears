@@ -70,13 +70,16 @@ src/
     links/               the Social Links page
     contact/             the Contact page
     not-found/           the 404 page every unknown path shows
+  utils/                 app-agnostic helpers (a loading promise's outcome,
+                         and one reload when a page's file has gone)
   ui/                    what every page uses (the bar, the footer, the
                          shared social profiles, the page description and
                          scroll-to-top hooks)
   styles/                global CSS only (fonts.css, styles.css)
 ```
 Outside `src/`: `public/` (the favicon set, the social preview card,
-`robots.txt`, the sitemap, and Netlify's `_redirects` and `_headers`),
+`robots.txt`, the sitemap, `llms.txt`, and Netlify's `_redirects` and
+`_headers`),
 `design/` (the original photos, the preview card's source, and the scripts
 that render the photos, the card, and the icons), and `tests/` (see "## Test
 suites").
@@ -608,7 +611,9 @@ bar's paw) when waiting for the page to settle.
   tiles and any wrapping row of equal tiles, hold the same number in every
   row, at those widths and either side of each width where a grid changes
   its column count (about 380px, 431px, 569px, 890px, and 1,137px, and the
-  menu icons' 360px). Since 2026-11-06 its edge check looks for a clipping
+  menu icons' 360px). `images.spec.ts` (added 2026-12-27) checks which copy of
+  the portrait each kind of screen downloads, and that its entrance never
+  fades. Since 2026-11-06 its edge check looks for a clipping
   ancestor only inside the body, since the body's own sideways clip
   (`overflow-x : hidden`) had hidden every spill from it.
 - `npm run test:interaction`: checks how the site behaves when used.
@@ -625,12 +630,18 @@ bar's paw) when waiting for the page to settle.
   keyboard-focuses every reachable control on every state, failing on any
   property a state changes that doesn't ease, flips each toggled state off,
   on, and off by its attribute, and checks that reduced motion stops the
-  movement.
+  movement, reading each look once its animations end (`aniFinFun`) rather
+  than after a fixed pause. `page-load.spec.ts` (added 2026-12-27) checks the
+  page before stays while the next one loads, and that a missing file reloads
+  the site once.
 - `npm run test:seo` (added 2026-10-11): each page's head loaded directly
   and while moving between pages (the one title, the one description and
   canonical on Home and Social Links, `noindex` and neither on the others),
   the structured data against the profile links and email the pages show,
-  and the crawler files.
+  and the crawler files, `llms.txt` and the `/.well-known/` rule included. The
+  raw page's tags are read from the production build. `preloads.spec.ts`
+  (added 2026-12-27) opens each raw page and checks it names every script and
+  stylesheet it loads, each fetched once, and only fonts it shows.
 - `npm run test:security` (added 2026-11-03, from tonys-toppers): the
   baseline security suite. `headers.spec.ts` reads `public/_headers` for the
   policy and the hardening headers, searches the build for secrets, and runs
@@ -651,3 +662,41 @@ bar's paw) when waiting for the page to settle.
   user-level testing rule; its baselines were refreshed for the switch on
   2026-11-03, the change being text antialiasing and soft shadows only.
 - `npm test` runs every suite.
+
+## Page speed
+Decided 2026-12-27, from PageSpeed's mobile report on the home page alone
+(96 for Performance, 100 for the rest, 2 of 4 for Agentic Browsing), per "##
+Page Speed" in the user-level rules. The other pages' reports come next, and
+their own findings (About's photos among them) wait for those.
+- **The portrait**, the home page's largest paint, comes in three widths
+  (424, 720, and 1,035px, at 0.6, 0.65, and 0.8 quality, each judged at 3x
+  zoom), offered through `pages/home/portrait-sources.ts`, which both the
+  page's image and the built page's preload read, so they can't drift apart.
+  PageSpeed's phone downloads 33 KB instead of 219 KB.
+- **Home slides in without fading** (`pagEntDivOpenSlideUp`), since browsers
+  don't count a transparent image as painted. The other pages keep the shared
+  fade until their reports say otherwise: their full-width bands would show
+  the slide against the bar.
+- **Nunito alone is preloaded** (`PRE_FON_ARR`). Measured with Lighthouse on
+  a really throttled phone: without it, the text wraps again as the font
+  arrives (a layout shift of 0.053, against 0.002 with it), and adding
+  Dancing Script drew the page about 240ms later for nothing.
+- **Pages are split by route**: `app.tsx` loads every page but Home as a file
+  of its own (`PAG_LOD_OBJ`), `main.tsx` waits for the first page's code
+  before rendering, and `utils/reload.ts` reloads the site once when a file
+  has gone after a deploy.
+- **Raw pages**: `vite.config.ts`'s `rawPagFun` writes `about.html`,
+  `contact.html`, `links.html`, and `404.html`, each preloading its own script
+  and stylesheet and leaving out the portrait. `index.html` carries no
+  canonical, since Home and Social Links are both indexed. A new page needs a
+  row in `PAG_LOD_OBJ` and `RAW_PAG_ARR` and a rule in `public/_redirects`.
+- **Hosting files**: `/assets/*` is cached for a year, `/.well-known/*`
+  answers 404, and `public/llms.txt` is written by hand, with the SEO suite
+  checking its links against the indexed pages and the six profiles.
+- **Source maps ship**, since the repository is public.
+- **Result**, in local Lighthouse runs of the build: 100 in every category,
+  with the largest paint under real throttling down from about 4.0 to 2.2
+  seconds.
+- **Kept as they are**: the render-blocking stylesheet (inlining it would
+  need `'unsafe-inline'` in the policy) and the unused JavaScript, which is
+  React's and the router's own code.
