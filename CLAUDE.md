@@ -71,7 +71,8 @@ src/
     contact/             the Contact page
     not-found/           the 404 page every unknown path shows
   utils/                 app-agnostic helpers (a loading promise's outcome,
-                         and one reload when a page's file has gone)
+                         one reload when a page's file has gone, and an
+                         image's list of copies)
   ui/                    what every page uses (the bar, the footer, the
                          shared social profiles, the page description and
                          scroll-to-top hooks)
@@ -612,8 +613,8 @@ bar's paw) when waiting for the page to settle.
   row, at those widths and either side of each width where a grid changes
   its column count (about 380px, 431px, 569px, 890px, and 1,137px, and the
   menu icons' 360px). `images.spec.ts` (added 2026-12-27) checks which copy of
-  the portrait each kind of screen downloads, and that its entrance never
-  fades. Since 2026-11-06 its edge check looks for a clipping
+  each photo each kind of screen downloads, and that the portrait's entrance
+  never fades. Since 2026-11-06 its edge check looks for a clipping
   ancestor only inside the body, since the body's own sideways clip
   (`overflow-x : hidden`) had hidden every spill from it.
 - `npm run test:interaction`: checks how the site behaves when used.
@@ -641,7 +642,8 @@ bar's paw) when waiting for the page to settle.
   and the crawler files, `llms.txt` and the `/.well-known/` rule included. The
   raw page's tags are read from the production build. `preloads.spec.ts`
   (added 2026-12-27) opens each raw page and checks it names every script and
-  stylesheet it loads, each fetched once, and only fonts it shows.
+  stylesheet it loads, each fetched once, only fonts it shows, and,
+  on Home and About, the photo the page opens on.
 - `npm run test:security` (added 2026-11-03, from tonys-toppers): the
   baseline security suite. `headers.spec.ts` reads `public/_headers` for the
   policy and the hardening headers, searches the build for secrets, and runs
@@ -664,19 +666,32 @@ bar's paw) when waiting for the page to settle.
 - `npm test` runs every suite.
 
 ## Page speed
-Decided 2026-12-27, from PageSpeed's mobile report on the home page alone
-(96 for Performance, 100 for the rest, 2 of 4 for Agentic Browsing), per "##
-Page Speed" in the user-level rules. The other pages' reports come next, and
-their own findings (About's photos among them) wait for those.
-- **The portrait**, the home page's largest paint, comes in three widths
-  (424, 720, and 1,035px, at 0.6, 0.65, and 0.8 quality, each judged at 3x
-  zoom), offered through `pages/home/portrait-sources.ts`, which both the
-  page's image and the built page's preload read, so they can't drift apart.
-  PageSpeed's phone downloads 33 KB instead of 219 KB.
+Decided 2026-12-27, per "## Page Speed" in the user-level rules, in two
+rounds: PageSpeed's mobile report on the home page (96 for Performance, 100
+for the rest, 2 of 4 for Agentic Browsing), then, once those fixes were live,
+its desktop report and the other pages' mobile ones, all 100 for Performance.
+- **The portrait**, the home page's largest paint, comes in four widths
+  (346, 424, 720, and 1,035px, at 0.55, 0.6, 0.65, and 0.8 quality, each
+  judged at 3x zoom). PageSpeed's phone downloads 33 KB instead of 219 KB,
+  and its desktop test, a plain 1,350px window that draws the portrait 325px
+  wide, 24 KB.
+- **About's photos** come in three widths each: the cartoon at 304, 540, and
+  909px, and the sisters at 132, 232, and 390px (0.8 quality, 0.85 for the
+  full copies). PageSpeed's phone downloads 44 KB of them instead of 105 KB.
+- **How the copies are offered**: `utils/source-set.ts`'s `souSetFun` writes
+  each list, and `pages/home/portrait-sources.ts` and
+  `pages/about/photo-sources.ts` say how wide the stylesheets draw each
+  photo, so a changed frame has to change them too, which `images.spec.ts`
+  checks.
+- **Preloaded photos**: the raw page of Home and of About each preload the
+  photo they open on (`PRE_PHO_OBJ` in `vite.config.ts`), at high priority
+  and offering the copies the page's image does.
 - **Home slides in without fading** (`pagEntDivOpenSlideUp`), since browsers
   don't count a transparent image as painted. The other pages keep the shared
-  fade until their reports say otherwise: their full-width bands would show
-  the slide against the bar.
+  fade, since their full-width bands would show the slide against the bar and
+  their reports pass with it. Dropping it would have the largest paint
+  recorded about 0.9 seconds sooner on About and 0.8 on Contact, measured with
+  real throttling.
 - **Nunito alone is preloaded** (`PRE_FON_ARR`). Measured with Lighthouse on
   a really throttled phone: without it, the text wraps again as the font
   arrives (a layout shift of 0.053, against 0.002 with it), and adding
@@ -686,10 +701,11 @@ their own findings (About's photos among them) wait for those.
   before rendering, and `utils/reload.ts` reloads the site once when a file
   has gone after a deploy.
 - **Raw pages**: `vite.config.ts`'s `rawPagFun` writes `about.html`,
-  `contact.html`, `links.html`, and `404.html`, each preloading its own script
-  and stylesheet and leaving out the portrait. `index.html` carries no
-  canonical, since Home and Social Links are both indexed. A new page needs a
-  row in `PAG_LOD_OBJ` and `RAW_PAG_ARR` and a rule in `public/_redirects`.
+  `contact.html`, `links.html`, and `404.html`, each preloading its own
+  script and stylesheet, with About's cartoon or nothing in place of the
+  portrait. `index.html` carries no canonical, since Home and Social Links
+  are both indexed. A new page needs a row in `PAG_LOD_OBJ` and `RAW_PAG_ARR`
+  and a rule in `public/_redirects`.
 - **Hosting files**: `/assets/*` is cached for a year, `/.well-known/*`
   answers 404, and `public/llms.txt` is written by hand, with the SEO suite
   checking its links against the indexed pages and the six profiles.
@@ -698,5 +714,8 @@ their own findings (About's photos among them) wait for those.
   with the largest paint under real throttling down from about 4.0 to 2.2
   seconds.
 - **Kept as they are**: the render-blocking stylesheet (inlining it would
-  need `'unsafe-inline'` in the policy) and the unused JavaScript, which is
-  React's and the router's own code.
+  need `'unsafe-inline'` in the policy), which is also why Dancing Script is
+  found a step late, the unused JavaScript, which is React's and the router's
+  own code, and the hero blob's morph, which animates `border-radius`, a
+  property no compositor version can stand in for. About, Contact, and the
+  404 page score 63 to 66 for SEO only because they're `noindex` on purpose.
