@@ -6,13 +6,14 @@
 import cssModObj from './home.module.css';           // What: CSS Module Object. Why: The home page is styled in its own module, whose class names Vite hashes. How: Each class an element carries is read from this object.
 import polWebUrl from './portrait-both.webp';        // What: Portrait-Large WebP URL. Why: The densest screens need the portrait's full copy, and Vite fingerprints and checks an imported image. How: This is the largest of the copies the hero's img offers.
 import pomWebUrl from './portrait-both-medium.webp'; // What: Portrait-Medium WebP URL. Why: The densest phones and double-density wide screens need more than the small copy. How: This is the middle of the copies the hero's img offers.
-import posWebUrl from './portrait-both-small.webp';  // What: Portrait-Small WebP URL. Why: Most phones and plain wide screens need only a small copy. How: This is the smallest of the copies the hero's img offers.
+import posWebUrl from './portrait-both-small.webp';  // What: Portrait-Small WebP URL. Why: Most phones need only a small copy. How: This is the second smallest of the copies the hero's img offers.
+import potWebUrl from './portrait-both-tiny.webp';   // What: Portrait-Tiny WebP URL. Why: A plain wide screen draws the portrait with fewer pixels than a phone does. How: This is the smallest of the copies the hero's img offers.
 
 
-import { Link        } from 'react-router';          // What: Link. Why: The hero and banner buttons move to other pages without a full page load. How: This renders each button as a router link.
-import { PHO_SIZ_OBJ } from './photo-sizes.ts';      // What: Photo Sizes Object. Why: The portrait's img carries its intrinsic size, so the page doesn't shift while it loads. How: This looks up the portrait's width and height.
-import { POR_SIZ_STR } from './portrait-sources.ts'; // What: Portrait Sizes String. Why: The browser picks the portrait's copy by how wide it's drawn. How: This is the hero img's sizes.
-import { porSetFun   } from './portrait-sources.ts'; // What: Portrait Set Function. Why: The portrait offers its copies by width. How: This writes the hero img's srcset.
+import { Link        } from 'react-router';              // What: Link. Why: The hero and banner buttons move to other pages without a full page load. How: This renders each button as a router link.
+import { PHO_SIZ_OBJ } from './photo-sizes.ts';          // What: Photo Sizes Object. Why: The portrait's img carries its intrinsic size, so the page doesn't shift while it loads. How: This looks up the portrait's width and height.
+import { POR_SIZ_STR } from './portrait-sources.ts';     // What: Portrait Sizes String. Why: The browser picks the portrait's copy by how wide it's drawn. How: This is the hero img's sizes.
+import { souSetFun   } from '../../utils/source-set.ts'; // What: Source Set Function. Why: The portrait offers its copies by width. How: This writes the hero img's srcset.
 
 // #endregion Imports
 
@@ -187,11 +188,11 @@ function HomPagCom () : React.JSX.Element {
 								height={ PHO_SIZ_OBJ[ 'portrait-both' ].heiNum }
 								sizes={ POR_SIZ_STR }
 								src={ polWebUrl }
-								srcSet={ porSetFun( posWebUrl, pomWebUrl, polWebUrl ) }
+								srcSet={ souSetFun( 'portrait-both', { '' : polWebUrl, '-medium' : pomWebUrl, '-small' : posWebUrl, '-tiny' : potWebUrl }, PHO_SIZ_OBJ ) }
 								width={ PHO_SIZ_OBJ[ 'portrait-both' ].widNum }
 
 								alt='Lilah and Norah, the Bernie Bears'
-							/>{ /* What: Portrait Photo Image Element. Why: The hero shows the girls together. How: This offers the portrait's three copies by width, for the browser to pick the smallest that's sharp on its screen, and gives its own width and height, so the frame doesn't shift when it arrives. */ }
+							/>{ /* What: Portrait Photo Image Element. Why: The hero shows the girls together. How: This offers the portrait's four copies by width, for the browser to pick the smallest that's sharp on its screen, and gives its own width and height, so the frame doesn't shift when it arrives. */ }
 
 
 						</div>

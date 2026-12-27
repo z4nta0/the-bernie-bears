@@ -174,9 +174,10 @@ async function hasCouFun ( curPagObj : Page ) : Promise< void > {
  * scrDowFun = Scroll Down Function
  *
  * @summary
- * Jumps the window 1,500px down, instantly whatever the stylesheet's
- * scroll-behavior says, waits two animation frames so the scroll hook's
- * recorder has run on the scroll event, and returns where the page sits.
+ * Waits for the page to show, jumps the window 1,500px down, instantly
+ * whatever the stylesheet's scroll-behavior says, waits two animation frames
+ * so the scroll hook's recorder has run on the scroll event, and returns where
+ * the page sits.
  *
  * @author z4nta0 <https://github.com/z4nta0>
  *
@@ -193,6 +194,8 @@ async function hasCouFun ( curPagObj : Page ) : Promise< void > {
 
 async function scrDowFun ( curPagObj : Page ) : Promise< number > {
 
+
+	await expect( curPagObj.locator( '#main h1' ) ).toBeAttached(); // What: Page Shown Assertion. Why: React can draw the page after the browser's load event, and an empty page has nowhere to scroll. How: This waits for the page's heading.
 
 	await curPagObj.evaluate( () => window.scrollTo( { behavior : 'instant', left : 0, top : 1500 } ) );                                 // What: Scroll Down Call. Why: The position to return to has to be well below the top. How: This jumps 1,500px down the page, past any smooth scroll-behavior.
 	await curPagObj.evaluate( () => new Promise( ( resProFun ) => requestAnimationFrame( () => requestAnimationFrame( resProFun ) ) ) ); // What: Two Frame Wait. Why: The scroll hook records a position from the scroll event, which the browser dispatches with its next frame. How: This waits two animation frames, after which that frame's scroll event has run.

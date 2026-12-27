@@ -20,9 +20,9 @@ import { test   } from '@playwright/test'; // What: Test. Why: Each raw page is 
  * fetched once, so nothing waits for the app's script to be found, and every
  * font it preloads has to be one the page shows. Each page's rewrite rule has
  * to sit ahead of the catch-all in the built rules, since without it the
- * address would serve Home's page. A raw page that preloads an image has to
- * offer it as the page's own image does, so the browser fetches one file for
- * both, and only the home page, which shows the portrait, preloads one.
+ * address would serve Home's page. Only a page whose largest first paint is a
+ * photo preloads an image, and it has to offer it as the page's own image
+ * does, so the browser fetches one file for both.
  *
  * Sections:
  *  - Constants
@@ -64,6 +64,15 @@ const FON_FAC_OBJ : Record< string, [ string, string, string ] > = { // What: Fo
 // #endregion FON_FAC_OBJ
 
 
+
+const IMA_PAG_ARR : [ string, string, string ][] = [ // What: Image Page Array. Why: Only a page that opens on a large photo preloads one. How: Each row is the page's name in a test's title, its address, and the file Netlify serves there.
+
+
+	[ 'Home',  '/',      '/index.html' ], // What: Home Row. Why: Home opens on the portrait. How: This names its raw page.
+	[ 'About', '/about', '/about.html' ]  // What: About Row. Why: About opens on the cartoon. How: This names its raw page.
+
+
+];
 
 const RAW_PAG_ARR : [ string, string ][] = [ // What: Raw Page Array. Why: Each page has its own raw page. How: Each row pairs an address with the file Netlify serves there.
 
@@ -130,12 +139,12 @@ for ( const [ patStr, rawPatStr ] of RAW_PAG_ARR ) { // What: Raw Page Loop. Why
 		}, preFonArr.map( ( preFonStr ) => FON_FAC_OBJ[ preFonStr ] ) );
 
 
-		expect( preFonArr.length ).toBeGreaterThan( 0 );                                                                                                 // What: Fonts Found Assertion. Why: An empty list would pass the font check below without proving anything. How: This checks the raw page preloads some fonts.
-		expect( preFonArr.filter( ( preFonStr ) => !fonUseArr[ preFonArr.indexOf( preFonStr ) ] ) ).toEqual( [] );                                       // What: Used Fonts Assertion. Why: A preloaded font the page never shows is downloaded for nothing. How: This checks every preloaded font's face has loaded.
-		expect( /as=['"]image['"]/.test( rawHtmStr ) ).toBe( patStr === '/' ); // What: Own Image Assertion. Why: Only the home page shows the portrait, and any other page would download it for nothing. How: This checks the home page alone preloads an image.
-		expect( reqFilArr.length ).toBeGreaterThan( 0 );                                                                                                 // What: Files Found Assertion. Why: An empty list would pass the checks below without proving anything. How: This checks some files were requested.
-		expect( reqFilArr.filter( ( filPatStr ) => !rawHtmStr.includes( filPatStr ) ) ).toEqual( [] );                                                   // What: Named Files Assertion. Why: A file the raw page leaves out loads late. How: This checks the raw page names every one.
-		expect( reqFilArr.filter( ( filPatStr, filIndNum ) => reqFilArr.indexOf( filPatStr ) !== filIndNum ) ).toEqual( [] );                            // What: Single Fetch Assertion. Why: A preload the app can't reuse would fetch its file twice. How: This checks no file was requested again.
+		expect( preFonArr.length ).toBeGreaterThan( 0 );                                                                        // What: Fonts Found Assertion. Why: An empty list would pass the font check below without proving anything. How: This checks the raw page preloads some fonts.
+		expect( preFonArr.filter( ( preFonStr ) => !fonUseArr[ preFonArr.indexOf( preFonStr ) ] ) ).toEqual( [] );              // What: Used Fonts Assertion. Why: A preloaded font the page never shows is downloaded for nothing. How: This checks every preloaded font's face has loaded.
+		expect( /as=['"]image['"]/.test( rawHtmStr ) ).toBe( IMA_PAG_ARR.some( ( [ , imaPatStr ] ) => imaPatStr === patStr ) ); // What: Own Image Assertion. Why: A page that preloaded another page's photo would download it for nothing. How: This checks only the pages that open on a photo preload one.
+		expect( reqFilArr.length ).toBeGreaterThan( 0 );                                                                        // What: Files Found Assertion. Why: An empty list would pass the checks below without proving anything. How: This checks some files were requested.
+		expect( reqFilArr.filter( ( filPatStr ) => !rawHtmStr.includes( filPatStr ) ) ).toEqual( [] );                          // What: Named Files Assertion. Why: A file the raw page leaves out loads late. How: This checks the raw page names every one.
+		expect( reqFilArr.filter( ( filPatStr, filIndNum ) => reqFilArr.indexOf( filPatStr ) !== filIndNum ) ).toEqual( [] );   // What: Single Fetch Assertion. Why: A preload the app can't reuse would fetch its file twice. How: This checks no file was requested again.
 
 
 
@@ -159,55 +168,65 @@ for ( const [ patStr, rawPatStr ] of RAW_PAG_ARR ) { // What: Raw Page Loop. Why
 
 
 
-for ( const vieRowObj of VIE_ROW_ARR ) { // What: Viewport Loop. Why: The portrait's preload is checked on each kind of screen. How: This declares one test per screen.
+for ( const [ pagNamStr, patStr, rawPatStr ] of IMA_PAG_ARR ) { // What: Image Page Loop. Why: Each page that preloads a photo is checked. How: This declares the tests below for each one.
 
 
-	test( `Home preloads its portrait, as the page offers it, on ${ vieRowObj.labStr }`, async ( { page : curPagObj } ) => { // What: Image Preload Test. Why: A preload that offered other copies or sizes than the page's own image would download one file for the preload and another for the image. How: This opens the built page at the screen's size, finds its preload, checks an image in the page offers the same copies at high priority, and checks the file that image shows was fetched from the server once.
+	for ( const vieRowObj of VIE_ROW_ARR ) { // What: Viewport Loop. Why: Each page's preload is checked on each kind of screen. How: This declares one test per screen.
 
 
-		const fetPatArr : string[] = []; // What: Fetched Path Array. Why: A file fetched twice shows the preload wasn't reused. How: This collects the path of every image the server is asked for.
+		test( `${ pagNamStr } preloads its photo, as the page offers it, on ${ vieRowObj.labStr }`, async ( { page : curPagObj, request : reqCotObj } ) => { // What: Image Preload Test. Why: A preload that offered other copies or sizes than the page's own image would download one file for the preload and another for the image. How: This opens the built page at the screen's size, finds its preload, checks an image in the page offers the same copies at high priority, and checks the file that image shows was fetched from the server once.
 
 
-		await curPagObj.setViewportSize( { height : vieRowObj.heiNum, width : vieRowObj.widNum } ); // What: Viewport Size Call. Why: The preload that applies and the copy it picks follow the screen. How: This sets the row's size before the page opens.
+			const rawHtmStr = await ( await reqCotObj.get( `${ PRE_URL_STR }${ rawPatStr }` ) ).text(); // What: Raw HTML String. Why: The preload is in the page's raw HTML. How: This fetches the built file.
 
-		await curPagObj.route( /\/assets\/.*\.webp$/, async ( rouCurObj ) => { // What: Image Route. Why: The preview server doesn't send Netlify's headers, and without the year-long cache the site gives its assets an engine may fetch a preloaded file again. How: This notes each image the server is asked for and answers it with the assets' cache header.
-
-
-			const serResObj = await rouCurObj.fetch(); // What: Server Response Object. Why: The image itself still comes from the preview server. How: This fetches it.
+			const fetPatArr : string[] = []; // What: Fetched Path Array. Why: A file fetched twice shows the preload wasn't reused. How: This collects the path of every image the server is asked for.
 
 
-			fetPatArr.push( new URL( rouCurObj.request().url() ).pathname ); // What: Fetched Path Push. Why: Every fetch is counted. How: This records the image's path.
+			await curPagObj.setViewportSize( { height : vieRowObj.heiNum, width : vieRowObj.widNum } ); // What: Viewport Size Call. Why: The preload that applies and the copy it picks follow the screen. How: This sets the row's size before the page opens.
 
-			await rouCurObj.fulfill( { headers : { ...serResObj.headers(), 'cache-control' : 'public, max-age=31536000, immutable' }, response : serResObj } ); // What: Cached Reply Call. Why: The live site lets browsers keep its assets. How: This passes the image on with the header public/_headers gives /assets/.
+			await curPagObj.route( /\/assets\/.*\.webp$/, async ( rouCurObj ) => { // What: Image Route. Why: The preview server doesn't send Netlify's headers, and without the year-long cache the site gives its assets an engine may fetch a preloaded file again. How: This notes each image the server is asked for and answers it with the assets' cache header.
+
+
+				const serResObj = await rouCurObj.fetch(); // What: Server Response Object. Why: The image itself still comes from the preview server. How: This fetches it.
+
+
+				fetPatArr.push( new URL( rouCurObj.request().url() ).pathname ); // What: Fetched Path Push. Why: Every fetch is counted. How: This records the image's path.
+
+				await rouCurObj.fulfill( { headers : { ...serResObj.headers(), 'cache-control' : 'public, max-age=31536000, immutable' }, response : serResObj } ); // What: Cached Reply Call. Why: The live site lets browsers keep its assets. How: This passes the image on with the header public/_headers gives /assets/.
+
+
+			} );
+
+			await curPagObj.route( `${ PRE_URL_STR }${ patStr }`, ( rouCurObj ) => rouCurObj.fulfill( { body : rawHtmStr, contentType : 'text/html' } ) ); // What: Rewrite Route Call. Why: The preview server doesn't read Netlify's rules, so it would serve index.html at every address. How: This answers the address with its raw page, as Netlify does.
+
+			await curPagObj.goto( `${ PRE_URL_STR }${ patStr }` ); // What: Page Open Call. Why: The page fetches its preload and its image as a visitor's would. How: This opens the address.
+
+
+			const preRecArr = await curPagObj.evaluate( () => Array.from( document.querySelectorAll< HTMLLinkElement >( 'link[rel="preload"][as="image"]' ) ).map( ( preLinEle ) => ( { hreStr : preLinEle.getAttribute( 'href' ), priStr : preLinEle.getAttribute( 'fetchpriority' ), setStr : preLinEle.getAttribute( 'imagesrcset' ), sizStr : preLinEle.getAttribute( 'imagesizes' ) } ) ) ); // What: Preload Record Array. Why: The page's image preload is checked against its image. How: This reads each image preload's address, priority, source set, and sizes.
+
+
+			expect( preRecArr.length ).toBe( 1 );            // What: One Preload Assertion. Why: Two image preloads would fetch two files. How: This checks the raw page has exactly one.
+			expect( preRecArr[ 0 ].priStr ).toBe( 'high' ); // What: Preload Priority Assertion. Why: The image is the page's largest first paint. How: This checks the preload asks for high priority.
+
+
+			const pagImaObj = curPagObj.locator( preRecArr[ 0 ].setStr ? `img[fetchpriority="high"][srcset="${ preRecArr[ 0 ].setStr }"][sizes="${ preRecArr[ 0 ].sizStr }"]` : `img[fetchpriority="high"][src="${ preRecArr[ 0 ].hreStr }"]` ).first(); // What: Page Image Object. Why: The preload is only reused by an image offering the same files, and the image should ask for the priority its preload does. How: This finds the page's high priority image with the preload's source set and sizes, or its one address.
+
+
+			await expect( pagImaObj ).toBeAttached(); // What: Image Found Assertion. Why: A preload no image matches is fetched for nothing. How: This waits for the matching image to be in the page.
+
+			await expect.poll( () => pagImaObj.evaluate( ( pagImaEle ) => ( pagImaEle as HTMLImageElement ).complete && ( pagImaEle as HTMLImageElement ).naturalWidth > 0 ) ).toBe( true ); // What: Image Loaded Assertion. Why: The file the image shows is known once it has loaded. How: This waits until it has. // What: Type Assertion Note. Why: The locator's element is typed as a plain element. How: The selector matches only images.
+
+
+			const shoPatStr = await pagImaObj.evaluate( ( pagImaEle ) => new URL( ( pagImaEle as HTMLImageElement ).currentSrc ).pathname ); // What: Shown Path String. Why: The image shows one of the offered copies. How: This reads the path of the file it took. // What: Type Assertion Note. Why: The locator's element is typed as a plain element. How: The selector matches only images.
+
+
+			expect( fetPatArr.filter( ( fetPatStr ) => fetPatStr === shoPatStr ).length ).toBe( 1 ); // What: Single Fetch Assertion. Why: A preload the image couldn't reuse would fetch its file twice. How: This checks the server was asked for the shown file once.
 
 
 		} );
 
-		await curPagObj.goto( `${ PRE_URL_STR }/` ); // What: Page Open Call. Why: The page fetches its preload and its image as a visitor's would. How: This opens the address.
 
-
-		const preRecArr = await curPagObj.evaluate( () => Array.from( document.querySelectorAll< HTMLLinkElement >( 'link[rel="preload"][as="image"]' ) ).map( ( preLinEle ) => ( { hreStr : preLinEle.getAttribute( 'href' ), priStr : preLinEle.getAttribute( 'fetchpriority' ), setStr : preLinEle.getAttribute( 'imagesrcset' ), sizStr : preLinEle.getAttribute( 'imagesizes' ) } ) ) ); // What: Preload Record Array. Why: The page's image preload is checked against its image. How: This reads each image preload's address, priority, source set, and sizes.
-
-
-		expect( preRecArr.length ).toBe( 1 );            // What: One Preload Assertion. Why: Two image preloads would fetch two files. How: This checks the raw page has exactly one.
-		expect( preRecArr[ 0 ].priStr ).toBe( 'high' ); // What: Preload Priority Assertion. Why: The image is the page's largest first paint. How: This checks the preload asks for high priority.
-
-
-		const pagImaObj = curPagObj.locator( preRecArr[ 0 ].setStr ? `img[fetchpriority="high"][srcset="${ preRecArr[ 0 ].setStr }"][sizes="${ preRecArr[ 0 ].sizStr }"]` : `img[fetchpriority="high"][src="${ preRecArr[ 0 ].hreStr }"]` ).first(); // What: Page Image Object. Why: The preload is only reused by an image offering the same files, and the image should ask for the priority its preload does. How: This finds the page's high priority image with the preload's source set and sizes, or its one address.
-
-
-		await expect( pagImaObj ).toBeAttached(); // What: Image Found Assertion. Why: A preload no image matches is fetched for nothing. How: This waits for the matching image to be in the page.
-
-		await expect.poll( () => pagImaObj.evaluate( ( pagImaEle ) => ( pagImaEle as HTMLImageElement ).complete && ( pagImaEle as HTMLImageElement ).naturalWidth > 0 ) ).toBe( true ); // What: Image Loaded Assertion. Why: The file the image shows is known once it has loaded. How: This waits until it has. // What: Type Assertion Note. Why: The locator's element is typed as a plain element. How: The selector matches only images.
-
-
-		const shoPatStr = await pagImaObj.evaluate( ( pagImaEle ) => new URL( ( pagImaEle as HTMLImageElement ).currentSrc ).pathname ); // What: Shown Path String. Why: The image shows one of the offered copies. How: This reads the path of the file it took. // What: Type Assertion Note. Why: The locator's element is typed as a plain element. How: The selector matches only images.
-
-
-		expect( fetPatArr.filter( ( fetPatStr ) => fetPatStr === shoPatStr ).length ).toBe( 1 ); // What: Single Fetch Assertion. Why: A preload the image couldn't reuse would fetch its file twice. How: This checks the server was asked for the shown file once.
-
-
-	} );
+	}
 
 
 }

@@ -3,13 +3,22 @@
 
 // #region Imports
 
-import cssModObj from './about.module.css'; // What: CSS Module Object. Why: The About page is styled in its own module, whose class names Vite hashes. How: Each class an element carries is read from this object.
-import groWebUrl from './group-photo.webp'; // What: Group WebP URL. Why: The story sits beside a cartoon of both girls, and Vite fingerprints and checks an imported image. How: This imports the picture's built URL for the story's img.
-import lilWebUrl from './lilah.webp';       // What: Lilah WebP URL. Why: Lilah's card shows her photo, and Vite fingerprints and checks an imported image. How: This imports the photo's built URL for her card's img.
-import norWebUrl from './norah.webp';       // What: Norah WebP URL. Why: Norah's card shows her photo, and Vite fingerprints and checks an imported image. How: This imports the photo's built URL for her card's img.
+import cssModObj from './about.module.css';        // What: CSS Module Object. Why: The About page is styled in its own module, whose class names Vite hashes. How: Each class an element carries is read from this object.
+import grmWebUrl from './group-photo-medium.webp'; // What: Group-Medium WebP URL. Why: The story's cartoon is offered by width. A phone draws it with fewer pixels than its full copy holds. How: This is the medium copy its img offers.
+import groWebUrl from './group-photo.webp';        // What: Group WebP URL. Why: The story sits beside a cartoon of both girls, and Vite fingerprints and checks an imported image. How: This imports the full copy's built URL for the story's img.
+import grsWebUrl from './group-photo-small.webp';  // What: Group-Small WebP URL. Why: The story's cartoon is offered by width. A plain wide screen needs only a small copy. How: This is the small copy its img offers.
+import lilWebUrl from './lilah.webp';              // What: Lilah WebP URL. Why: Lilah's card shows her photo, and Vite fingerprints and checks an imported image. How: This imports the full copy's built URL for her card's img.
+import limWebUrl from './lilah-medium.webp';       // What: Lilah-Medium WebP URL. Why: Lilah's photo is offered by width. A phone draws it with fewer pixels than its full copy holds. How: This is the medium copy its img offers.
+import lisWebUrl from './lilah-small.webp';        // What: Lilah-Small WebP URL. Why: Lilah's photo is offered by width. A plain wide screen needs only a small copy. How: This is the small copy its img offers.
+import nomWebUrl from './norah-medium.webp';       // What: Norah-Medium WebP URL. Why: Norah's photo is offered by width. A phone draws it with fewer pixels than its full copy holds. How: This is the medium copy its img offers.
+import norWebUrl from './norah.webp';              // What: Norah WebP URL. Why: Norah's card shows her photo, and Vite fingerprints and checks an imported image. How: This imports the full copy's built URL for her card's img.
+import nosWebUrl from './norah-small.webp';        // What: Norah-Small WebP URL. Why: Norah's photo is offered by width. A plain wide screen needs only a small copy. How: This is the small copy its img offers.
 
 
-import { PHO_SIZ_OBJ } from './photo-sizes.ts'; // What: Photo Sizes Object. Why: Each photo's img carries its intrinsic size, so the page doesn't shift while they load. How: This looks up each photo's width and height.
+import { CAR_SIZ_STR } from './photo-sources.ts';        // What: Cartoon Sizes String. Why: The browser picks the cartoon's copy by how wide it's drawn. How: This is the group photo img's sizes.
+import { PHO_SIZ_OBJ } from './photo-sizes.ts';          // What: Photo Sizes Object. Why: Each photo's img carries its intrinsic size, so the page doesn't shift while they load. How: This looks up each photo's width and height.
+import { SIS_SIZ_STR } from './photo-sources.ts';        // What: Sister Sizes String. Why: The browser picks each sister's copy by how wide it's drawn. How: This is both sisters' imgs' sizes.
+import { souSetFun   } from '../../utils/source-set.ts'; // What: Source Set Function. Why: Each photo offers its copies by width. How: This writes each img's srcset.
 
 // #endregion Imports
 
@@ -173,12 +182,15 @@ function AboPagCom () : React.JSX.Element {
 							<img
 								className={ cssModObj.groPhoIma }
 
+								fetchPriority='high' // What: Group Photo Fetch Priority. Why: The cartoon is the page's largest first paint, and the build's preload asks for it at high priority. How: This asks for the same, so the browser reuses the preload.
 								height={ PHO_SIZ_OBJ[ 'group-photo' ].heiNum }
+								sizes={ CAR_SIZ_STR }
 								src={ groWebUrl }
+								srcSet={ souSetFun( 'group-photo', { '' : groWebUrl, '-medium' : grmWebUrl, '-small' : grsWebUrl }, PHO_SIZ_OBJ ) }
 								width={ PHO_SIZ_OBJ[ 'group-photo' ].widNum }
 
 								alt='Cartoonized picture of The Bernie Bears, both Lilah and Norah'
-							/>{ /* What: Group Photo Image Element. Why: The story is about both girls. How: This loads the cartoon of the two of them at its own width and height, so the card doesn't shift when it arrives. */ }
+							/>{ /* What: Group Photo Image Element. Why: The story is about both girls. How: This offers the cartoon of the two of them in three copies by width, for the browser to pick the smallest that's sharp on its screen, and gives its own width and height, so the card doesn't shift when it arrives. */ }
 
 
 						</div>
@@ -223,11 +235,13 @@ function AboPagCom () : React.JSX.Element {
 
 										height={ PHO_SIZ_OBJ[ 'lilah' ].heiNum }
 										loading='lazy'
+										sizes={ SIS_SIZ_STR }
 										src={ lilWebUrl }
+										srcSet={ souSetFun( 'lilah', { '' : lilWebUrl, '-medium' : limWebUrl, '-small' : lisWebUrl }, PHO_SIZ_OBJ ) }
 										width={ PHO_SIZ_OBJ[ 'lilah' ].widNum }
 
 										alt='Picture of Lilah, the older sister'
-									/>{ /* What: Sister Photo Image Element. Why: Lilah's card shows her. How: This loads her photo only as it nears the screen, at its own width and height so the circle doesn't shift when it arrives. */ }
+									/>{ /* What: Sister Photo Image Element. Why: Lilah's card shows her. How: This loads her photo only as it nears the screen, in the smallest of its three copies that's sharp there, and gives its own width and height, so the circle doesn't shift when it arrives. */ }
 
 
 								</div>
@@ -284,11 +298,13 @@ function AboPagCom () : React.JSX.Element {
 
 										height={ PHO_SIZ_OBJ[ 'norah' ].heiNum }
 										loading='lazy'
+										sizes={ SIS_SIZ_STR }
 										src={ norWebUrl }
+										srcSet={ souSetFun( 'norah', { '' : norWebUrl, '-medium' : nomWebUrl, '-small' : nosWebUrl }, PHO_SIZ_OBJ ) }
 										width={ PHO_SIZ_OBJ[ 'norah' ].widNum }
 
 										alt='Picture of Norah, the younger sister'
-									/>{ /* What: Sister Photo Image Element. Why: Norah's card shows her. How: This loads her photo only as it nears the screen, at its own width and height so the circle doesn't shift when it arrives. */ }
+									/>{ /* What: Sister Photo Image Element. Why: Norah's card shows her. How: This loads her photo only as it nears the screen, in the smallest of its three copies that's sharp there, and gives its own width and height, so the circle doesn't shift when it arrives. */ }
 
 
 								</div>
